@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -9,7 +10,7 @@ import '../../../../models/user_model.dart';
 /// Menampilkan:
 /// - Header fixed 56dp dengan tombol kembali & judul "Data Orangtua".
 /// - Card profil orang tua dengan avatar foto / inisial, nama, email, dan status akun.
-/// - Card biodata lengkap orang tua: nama, email, nomor telepon, jenis kelamin,
+/// - Card biodata lengkap orang tua: nama, email, no kk, nik, jenis kelamin,
 ///   tanggal lahir, provinsi, kota/kabupaten, kecamatan, dan kelurahan/desa.
 /// - Sesuai instruksi: list anak di bawahnya sudah tidak ditampilkan lagi.
 class DetailPenggunaPage extends StatefulWidget {
@@ -26,11 +27,46 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
   static const Color _colorLabelGrey = Color(0xFF667781);
   static const Color _colorTextBlack = Color(0xFF1A2228);
 
+  UserModel? _updatedUser;
+
+  UserModel get _user => _updatedUser ?? widget.user;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchLatestUserData();
+  }
+
+  @override
+  void didUpdateWidget(covariant DetailPenggunaPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.user.id != widget.user.id) {
+      _updatedUser = null;
+      _fetchLatestUserData();
+    }
+  }
+
+  Future<void> _fetchLatestUserData() async {
+    final uid = widget.user.id;
+    if (uid.isEmpty) return;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
+      if (doc.exists && doc.data() != null && mounted) {
+        setState(() {
+          _updatedUser = UserModel.fromMap({...doc.data()!, 'id': doc.id});
+        });
+      }
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B1014) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -116,11 +152,10 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
 
   // ──────────────────────────────────────────────────────────────
   // CARD PROFIL HEADER ORANG TUA
-  // Menampilkan avatar, nama besar, email, dan chip status terdaftar
   // ──────────────────────────────────────────────────────────────
   Widget _buildProfileHeaderCard() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final u = widget.user;
+    final u = _user;
     final initialLetter = u.name.isNotEmpty ? u.name[0].toUpperCase() : 'O';
 
     return Container(
@@ -231,7 +266,10 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
                 const SizedBox(height: 8),
                 // Badge Terdaftar
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE8F5E9),
                     borderRadius: BorderRadius.circular(6),
@@ -269,12 +307,16 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
   // ──────────────────────────────────────────────────────────────
   Widget _buildBiodataTable() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final u = widget.user;
+    final u = _user;
 
     final rows = <_TableRowData>[
       _TableRowData(
         label: 'Nama Lengkap',
         value: u.name.isNotEmpty ? u.name : '-',
+      ),
+      _TableRowData(
+        label: 'Email',
+        value: u.email.isNotEmpty ? u.email : '-',
       ),
       _TableRowData(
         label: 'Nomor Kartu Keluarga (KK)',
@@ -283,14 +325,6 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
       _TableRowData(
         label: 'NIK',
         value: u.nik?.isNotEmpty == true ? u.nik! : '-',
-      ),
-      _TableRowData(
-        label: 'Email',
-        value: u.email.isNotEmpty ? u.email : '-',
-      ),
-      _TableRowData(
-        label: 'Nomor Telepon',
-        value: u.phone?.isNotEmpty == true ? u.phone! : '-',
       ),
       _TableRowData(
         label: 'Jenis Kelamin',
@@ -430,22 +464,37 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
 
   String _formatDate(String? d) {
     if (d == null || d.trim().isEmpty) return '-';
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    if (d.contains('/')) {
+      final parts = d.split('/');
+      if (parts.length == 3) {
+        final day = int.tryParse(parts[0]);
+        final month = int.tryParse(parts[1]);
+        final year = int.tryParse(parts[2]);
+        if (day != null &&
+            month != null &&
+            year != null &&
+            month >= 1 &&
+            month <= 12) {
+          return '$day ${months[month - 1]} $year';
+        }
+      }
+    }
     try {
       final dt = DateTime.parse(d);
-      const months = [
-        'Januari',
-        'Februari',
-        'Maret',
-        'April',
-        'Mei',
-        'Juni',
-        'Juli',
-        'Agustus',
-        'September',
-        'Oktober',
-        'November',
-        'Desember',
-      ];
       return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
     } catch (_) {
       return d;
@@ -457,8 +506,5 @@ class _TableRowData {
   final String label;
   final String value;
 
-  _TableRowData({
-    required this.label,
-    required this.value,
-  });
+  _TableRowData({required this.label, required this.value});
 }
