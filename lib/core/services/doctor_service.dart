@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../models/doctor_model.dart';
 import '../../models/staff_account_model.dart';
+import 'jadwal_dokter_service.dart';
 import 'staff_auth_service.dart';
 import 'storage_service.dart';
 import 'superadmin_notification_service.dart';
@@ -329,6 +330,8 @@ class DoctorService {
     required String email,
     required String password,
     required String createdByEmail,
+    List<JadwalPraktikModel>? initialJadwal,
+    List<CutiDokterModel>? initialCuti,
   }) async {
     try {
       final db = _db;
@@ -378,7 +381,36 @@ class DoctorService {
         // ID tersebut nantinya akan dimasukkan kembali oleh
         // DoctorModel.fromMap() sebagai doctor.id.
 
-        await db.collection(_collection).add(data);
+        final docRef = await db.collection(_collection).add(data);
+        final newDoctorId = docRef.id;
+
+        if (initialJadwal != null && initialJadwal.isNotEmpty) {
+          final boundJadwal = <JadwalPraktikModel>[];
+          for (int i = 0; i < initialJadwal.length; i++) {
+            final item = initialJadwal[i];
+            boundJadwal.add(
+              item.copyWith(
+                id: '${newDoctorId}_day_${item.hari}_$i',
+                dokterId: newDoctorId,
+              ),
+            );
+          }
+          await JadwalDokterService().simpanSemuaJadwalDokter(
+            dokterId: newDoctorId,
+            jadwalList: boundJadwal,
+            rolePelaku: 'superadmin',
+            sendNotification: false,
+          );
+        }
+
+        if (initialCuti != null && initialCuti.isNotEmpty) {
+          for (final cuti in initialCuti) {
+            await JadwalDokterService().tambahCuti(
+              cuti: cuti.copyWith(dokterId: newDoctorId),
+            );
+          }
+        }
+
         await SuperadminNotificationService().notifyDokterTambah(profile.name);
 
         return true;

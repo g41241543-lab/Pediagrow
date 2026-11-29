@@ -20,6 +20,7 @@ import 'widgets/pendidikan_triplet_input.dart';
 ///   * Badge PMIK (otomatis menjadi "PMIK (SUPER ADMIN)" jika Hak Akses aktif)
 ///   * Input E-mail
 ///   * Pengalaman (hanya angka + teks 'tahun' tetap) & No. STR (hanya angka)
+/// - Kartu Kata Sandi untuk akun login staf PMIK
 /// - Informasi Umum: Tanggal Lahir (DatePicker) & Pendidikan
 /// - Hak Akses: 16 Switches kontrol akses fitur
 /// - Tombol Simpan (Biru #3985E7)
@@ -43,6 +44,8 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
   // Form Controllers
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _emailCtrl = TextEditingController();
+  final TextEditingController _passwordCtrl =
+      TextEditingController(text: 'PmikPassword123!');
   final TextEditingController _experienceCtrl = TextEditingController();
   final TextEditingController _strCtrl = TextEditingController();
   final EducationEntry _educationEntry = EducationEntry();
@@ -50,6 +53,7 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
 
   String? _selectedImagePath;
   bool _isSaving = false;
+  bool _isPasswordVisible = false;
 
   // Daftar informasi umum dinamis tambahan (jika ditambah via tombol +)
   final List<MapEntry<String, String>> _extraInfoList = [];
@@ -90,6 +94,7 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
   void dispose() {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
+    _passwordCtrl.dispose();
     _experienceCtrl.dispose();
     _strCtrl.dispose();
     _educationEntry.dispose();
@@ -395,13 +400,12 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
         additionalInfo[entry.key] = entry.value;
       }
 
-      // Password default untuk akun PMIK baru
-      const defaultPassword = 'PmikPassword123!';
+      final password = _passwordCtrl.text.trim();
 
       final newId = await _staffAuthService.createStaffAccount(
         name: name,
         email: email,
-        password: defaultPassword,
+        password: password,
         role: StaffRole.admin, // PMIK adalah StaffRole.admin
         createdByEmail: widget.createdByEmail,
         permissions: _permissions,
@@ -459,9 +463,14 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
               // 1. KARTU PROFIL UTAMA
               _buildProfileCard(roleBadgeText, isDark),
 
-              const SizedBox(height: 24.0),
+              const SizedBox(height: 16.0),
 
-              // 2. SECTION INFORMASI UMUM
+              // 2. KARTU KATA SANDI AKUN LOGIN
+              _buildPasswordCard(isDark),
+
+              const SizedBox(height: 20.0),
+
+              // 3. SECTION INFORMASI UMUM
               _buildSectionTitle(
                 title: 'Informasi Umum',
                 onAddPressed: _showAddExtraInfoDialog,
@@ -764,27 +773,29 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
                           const SizedBox(height: 2.0),
                           Row(
                             children: [
-                              IntrinsicWidth(
-                                child: TextFormField(
-                                  controller: _experienceCtrl,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                  ],
-                                  style: GoogleFonts.lato(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: textSecondary,
-                                  ),
-                                  decoration: InputDecoration(
-                                    hintText: 'Isi',
-                                    hintStyle: GoogleFonts.lato(
-                                      fontSize: 13.0,
-                                      color: textMuted,
+                              Flexible(
+                                child: IntrinsicWidth(
+                                  child: TextFormField(
+                                    controller: _experienceCtrl,
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    style: GoogleFonts.lato(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: textSecondary,
                                     ),
-                                    border: InputBorder.none,
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.zero,
+                                    decoration: InputDecoration(
+                                      hintText: 'Isi',
+                                      hintStyle: GoogleFonts.lato(
+                                        fontSize: 13.0,
+                                        color: textMuted,
+                                      ),
+                                      border: InputBorder.none,
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -877,6 +888,121 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
           ),
         ],
       ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // KARTU KATA SANDI AKUN LOGIN (Sama konsep dengan TambahDokterAksesPage)
+  // ---------------------------------------------------------------------------
+  Widget _buildPasswordCard(bool isDark) {
+    final cardBg = isDark ? const Color(0xFF1A2228) : Colors.white;
+    final borderColor =
+        isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
+    final textTitle =
+        isDark ? const Color(0xFFE9EDEF) : const Color(0xFF2C363D);
+    final textVal =
+        isDark ? const Color(0xFFE9EDEF) : const Color(0xFF0B1014);
+    const hintColor = Color(0xFF8696A0);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16.0),
+        border: Border.all(color: borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.25)
+                : const Color(0x0A000000),
+            blurRadius: 10.0,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Kata Sandi Akun PMIK',
+            style: GoogleFonts.lato(
+              fontSize: 13.0,
+              fontWeight: FontWeight.bold,
+              color: textTitle,
+            ),
+          ),
+          const SizedBox(height: 6.0),
+          TextFormField(
+            controller: _passwordCtrl,
+            obscureText: !_isPasswordVisible,
+            style: GoogleFonts.lato(
+              fontSize: 14.0,
+              fontWeight: FontWeight.w500,
+              color: textVal,
+            ),
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 8.0),
+              border: InputBorder.none,
+              hintText: 'Masukkan kata sandi PMIK',
+              hintStyle: GoogleFonts.lato(
+                fontSize: 13.0,
+                color: hintColor,
+              ),
+              suffixIcon: IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                icon: Icon(
+                  _isPasswordVisible
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 20.0,
+                  color: hintColor,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _isPasswordVisible = !_isPasswordVisible;
+                  });
+                },
+              ),
+            ),
+            validator: (v) {
+              if (v == null || v.trim().isEmpty) {
+                return 'Kata sandi akun PMIK wajib diisi';
+              }
+              if (v.trim().length < 6) return 'Minimal 6 karakter';
+              return null;
+            },
+          ),
+          _buildDottedLine(isDark),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDottedLine(bool isDark) {
+    final dotColor =
+        isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB);
+    const dotWidth = 3.0;
+    const spaceWidth = 3.0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final boxWidth = constraints.constrainWidth();
+        final count = (boxWidth / (dotWidth + spaceWidth)).floor();
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(count > 0 ? count : 1, (_) {
+            return SizedBox(
+              width: dotWidth,
+              height: 1.0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: dotColor),
+              ),
+            );
+          }),
+        );
+      },
     );
   }
 

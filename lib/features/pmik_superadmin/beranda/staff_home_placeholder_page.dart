@@ -5,7 +5,7 @@ import '../../../core/services/local_push_service.dart';
 import '../../../core/services/staff_auth_service.dart';
 import '../../../models/doctor_permissions.dart';
 import '../../../models/staff_account_model.dart';
-import '../../auth/auth_choice_page.dart';
+import '../../../shared/widgets/staff_logout_widgets.dart';
 import 'beranda_superadmin_page.dart';
 
 import 'data_anak/data_pasien_page.dart';
@@ -64,10 +64,9 @@ class _StaffHomePlaceholderPageState extends State<StaffHomePlaceholderPage> {
   }
 
   void _logout(BuildContext context) {
-    StaffAuthService().logout();
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const AuthChoicePage()),
-      (route) => false,
+    showStaffLogoutDialog(
+      context,
+      roleLabel: _account.role.label,
     );
   }
 

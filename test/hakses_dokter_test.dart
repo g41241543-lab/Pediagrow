@@ -56,6 +56,13 @@ void main() {
       expect(find.text('Tambah Dokter'), findsOneWidget);
       expect(find.text('Unggah Foto'), findsOneWidget);
       expect(find.text('Tempat Praktik'), findsOneWidget);
+      expect(find.text('Jadwal Konsultasi Standar'), findsOneWidget);
+      expect(find.text('Jadwal Rutin Mingguan'), findsOneWidget);
+      expect(
+        find.text('5 hari aktif per minggu (Senin, Selasa, Rabu, Kamis, Jumat)'),
+        findsOneWidget,
+      );
+      expect(find.text('Buka Pengaturan Jadwal & Cuti'), findsOneWidget);
       // "Hak Akses" appears as header and permission item #16
       expect(find.text('Hak Akses'), findsNWidgets(2));
       expect(find.text('Simpan'), findsOneWidget);
@@ -95,7 +102,52 @@ void main() {
       expect(find.text('dr. Ahmad Nuri, Sp. A'), findsOneWidget);
       expect(find.text('Spesialis Anak'), findsOneWidget);
       expect(find.text('RS Citra Husada Jember'), findsOneWidget);
+      expect(find.text('Jadwal Konsultasi Standar'), findsOneWidget);
+      expect(find.text('Buka Pengaturan Jadwal & Cuti'), findsOneWidget);
       expect(find.text('Simpan'), findsOneWidget);
+    });
+
+    testWidgets('TambahDokterAksesPage can customize draft schedule via AturJadwalDokterPage',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: TambahDokterAksesPage(
+            createdByEmail: 'superadmin@pediagrow.com',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Buka Pengaturan Jadwal & Cuti'));
+      await tester.tap(find.text('Buka Pengaturan Jadwal & Cuti'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jadwal Praktik - Dokter Baru'), findsOneWidget);
+
+      // Nonaktifkan hari Senin (switch pertama pada tab Jadwal Mingguan)
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -800));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView), const Offset(0, -700));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Simpan Jadwal Praktik'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('4 hari aktif per minggu (Selasa, Rabu, Kamis, Jumat)'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('HapusDokterAksesPage renders confirmation dialog matching image 4',
