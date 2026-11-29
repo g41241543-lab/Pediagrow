@@ -145,10 +145,11 @@ class JadwalDokterService {
     if (list.isNotEmpty) return list;
 
     // Fallback jadwal default (Senin - Jumat 08:30-11:30 dan 15:00-17:00)
-    return _generateDefaultJadwal(dokterId);
+    return generateDefaultJadwal(dokterId);
   }
 
-  List<JadwalPraktikModel> _generateDefaultJadwal(String dokterId) {
+  /// Menghasilkan jadwal praktik standar default (Senin - Jumat pagi & sore).
+  List<JadwalPraktikModel> generateDefaultJadwal(String dokterId) {
     final List<JadwalPraktikModel> defaults = [];
     for (int day = 1; day <= 7; day++) {
       final isWeekday = day <= 5;
@@ -238,6 +239,7 @@ class JadwalDokterService {
     required String dokterId,
     required List<JadwalPraktikModel> jadwalList,
     required String rolePelaku, // 'superadmin' atau 'dokter'
+    bool sendNotification = true,
   }) async {
     final db = _db;
     final aliases = getDoctorIdAliases(dokterId);
@@ -298,7 +300,7 @@ class JadwalDokterService {
     }
 
     // Jika Superadmin yang mengubah jadwal dokter, kirim notifikasi ke dokter
-    if (rolePelaku.toLowerCase() == 'superadmin') {
+    if (sendNotification && rolePelaku.toLowerCase() == 'superadmin') {
       NotificationService().addNotification(
         NotificationItem(
           id: 'jadwal_${DateTime.now().millisecondsSinceEpoch}',

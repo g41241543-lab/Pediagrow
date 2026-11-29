@@ -7,7 +7,7 @@ import '../../core/services/staff_auth_service.dart';
 import '../../models/doctor_model.dart';
 import '../../models/staff_account_model.dart';
 import '../../shared/widgets/illustration_forest_footer.dart';
-import '../auth/auth_choice_page.dart';
+import '../../shared/widgets/staff_logout_widgets.dart';
 import '../auth/terms_page.dart';
 import '../pengguna/profil/tampilan_page.dart';
 import '../pengguna/profil/tentang_aplikasi_page.dart';
@@ -106,105 +106,9 @@ class PengaturanStaffPage extends StatelessWidget {
   }
 
   void _showLogoutDialog(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: isDark ? const Color(0xFF1A2228) : Colors.white,
-        elevation: 8,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 8),
-              Text(
-                'Keluar dari Akun',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.lato(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF0B1014),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Apakah Anda yakin ingin keluar dari akun ${_getRoleTitle()}?',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.lato(
-                  fontSize: 14,
-                  color: isDark ? const Color(0xFF8696A0) : const Color(0xFF667781),
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 44,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(dialogCtx).pop(),
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(
-                            color: isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          'Batal',
-                          style: GoogleFonts.lato(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF2C363D),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SizedBox(
-                      height: 44,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(dialogCtx).pop();
-                          StaffAuthService().logout();
-                          Navigator.of(context).pushAndRemoveUntil(
-                            MaterialPageRoute(
-                              builder: (_) => const AuthChoicePage(),
-                            ),
-                            (route) => false,
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFDC2626),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          'Keluar',
-                          style: GoogleFonts.lato(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    showStaffLogoutDialog(
+      context,
+      roleLabel: _getRoleTitle(),
     );
   }
 
@@ -385,8 +289,12 @@ class PengaturanStaffPage extends StatelessWidget {
                             _buildMenuItem(
                               icon: Icons.logout_rounded,
                               title: 'Keluar',
-                              iconColor: iconColor,
-                              textColor: headerTextColor,
+                              iconColor: isDark
+                                  ? const Color(0xFFF87171)
+                                  : const Color(0xFFDC2626),
+                              textColor: isDark
+                                  ? const Color(0xFFF87171)
+                                  : const Color(0xFFDC2626),
                               chevronColor: chevronColor,
                               onTap: () => _showLogoutDialog(context),
                             ),

@@ -8,13 +8,13 @@ import '../../core/services/local_push_service.dart';
 import '../../core/services/staff_auth_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../models/staff_account_model.dart';
-import '../auth/auth_choice_page.dart';
 import '../pengaturan/pengaturan_staff_page.dart';
 import 'beranda/beranda_pmik_page.dart';
 import 'konsultasi/konsultasi_pmik_admin_page.dart';
 import '../pmik_superadmin/riwayat_konsultasi/daftar_riwayat_konsultasi_admin_page.dart';
 import '../../shared/widgets/illustration_forest_footer.dart';
 import '../../shared/widgets/pedia_bottom_nav_bar.dart';
+import '../../shared/widgets/staff_logout_widgets.dart';
 
 /// Halaman Profil PMIK Admin PediaGrow.
 ///
@@ -204,112 +204,16 @@ class _ProfilPmikPageState extends State<ProfilPmikPage> {
   }
 
   // ─── LOGOUT ───────────────────────────────────────────────────────────────
+  String get _resolvedRoleLabel =>
+      _pmik?.isSuperAdmin == true ? 'Superadmin' : 'PMIK Admin';
+
   void _showLogoutConfirmationDialog() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: isDark ? const Color(0xFF1A2228) : Colors.white,
-        elevation: 8,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 8),
-              Text(
-                'Keluar dari Akun',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.lato(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF0B1014),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Apakah Anda yakin ingin keluar dari akun PMIK?',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.lato(
-                  fontSize: 14,
-                  color: isDark ? const Color(0xFF8696A0) : const Color(0xFF667781),
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 44,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(dialogCtx).pop(),
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(
-                            color: isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          'Batal',
-                          style: GoogleFonts.lato(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF2C363D),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SizedBox(
-                      height: 44,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          // Set guard sebelum menutup dialog agar _onStaffUpdated
-                          // tidak memicu rebuild halaman Profil selama transisi.
-                          _isLoggingOut = true;
-                          Navigator.of(dialogCtx).pop();
-                          // Navigasi ke halaman awal terlebih dahulu (hapus seluruh stack),
-                          // baru reset sesi setelah frame selesai dirender.
-                          Navigator.of(context).pushAndRemoveUntil(
-                            MaterialPageRoute(
-                              builder: (_) => const AuthChoicePage(),
-                            ),
-                            (route) => false,
-                          );
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            StaffAuthService().logout();
-                          });
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFDC2626),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          'Keluar',
-                          style: GoogleFonts.lato(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    showStaffLogoutDialog(
+      context,
+      roleLabel: _resolvedRoleLabel,
+      onBeforeLogout: () {
+        _isLoggingOut = true;
+      },
     );
   }
 
@@ -432,30 +336,9 @@ class _ProfilPmikPageState extends State<ProfilPmikPage> {
 
                                 const SizedBox(height: 24.0),
 
-                                // 4. TOMBOL LOGOUT
-                                SizedBox(
-                                  height: 50.0,
-                                  child: ElevatedButton(
-                                    onPressed: _showLogoutConfirmationDialog,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF3985E7),
-                                      elevation: 0,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          12.0,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      'LOGOUT',
-                                      style: GoogleFonts.lato(
-                                        fontSize: 16.0,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 0.8,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
+                                // 4. TOMBOL KELUAR AKUN
+                                StaffLogoutButton(
+                                  onTap: _showLogoutConfirmationDialog,
                                 ),
 
                                 const SizedBox(height: 16.0),
