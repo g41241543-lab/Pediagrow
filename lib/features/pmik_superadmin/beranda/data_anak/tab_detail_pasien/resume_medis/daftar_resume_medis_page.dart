@@ -6,7 +6,6 @@ import '../../../../../../models/child_model.dart';
 import '../../../../../../models/resume_medis_model.dart';
 import '../../../../../../models/user_model.dart';
 import '../../../../../../shared/widgets/doctor_live_avatar.dart';
-import '../../../../../../shared/widgets/pedia_banner.dart';
 import 'detail_resume_medis_page.dart';
 
 /// Halaman Daftar Resume Medis.
@@ -275,8 +274,8 @@ class _DaftarResumeMedisPageState extends State<DaftarResumeMedisPage> {
           width: 1.5,
         ),
       ),
-      onTap: () async {
-        final result = await Navigator.of(context).push(
+      onTap: () {
+        Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => DetailResumeMedisPage(
               resume: resume,
@@ -285,12 +284,6 @@ class _DaftarResumeMedisPageState extends State<DaftarResumeMedisPage> {
             ),
           ),
         );
-        if (result == 'deleted' && mounted) {
-          PediaBanner.showSuccess(
-            context,
-            message: 'Berhasil Menghapus Resume Medis',
-          );
-        }
       },
       onDelete: null,
     );
