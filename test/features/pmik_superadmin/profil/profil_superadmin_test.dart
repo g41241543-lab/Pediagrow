@@ -9,6 +9,7 @@ import 'package:pediagrow/features/pmik_superadmin/profil/profil_superadmin_page
 import 'package:pediagrow/features/pmik_superadmin/profil/hak_akses/hak_akses_page.dart';
 import 'package:pediagrow/models/staff_account_model.dart';
 import 'package:pediagrow/shared/widgets/staff_logout_widgets.dart';
+import 'package:pediagrow/shared/widgets/staff_profile_section_header.dart';
 
 void main() {
   testWidgets('ProfilSuperadminPage: renders all components, header, cards, buttons, navbar', (
@@ -40,6 +41,8 @@ void main() {
     expect(find.text('3511201402012222'), findsOneWidget);
 
     // 3. General info card verification
+    expect(find.byType(StaffProfileSectionHeader), findsOneWidget);
+    expect(find.byIcon(Icons.info_rounded), findsOneWidget);
     expect(find.text('Informasi Umum'), findsOneWidget);
     expect(find.text('Tanggal Lahir'), findsOneWidget);
     expect(find.text('16/07/2006'), findsOneWidget);
@@ -176,6 +179,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(StaffProfileSectionHeader), findsOneWidget);
+    expect(find.byIcon(Icons.info_rounded), findsOneWidget);
+    expect(find.text('Informasi Umum'), findsOneWidget);
     expect(find.byType(StaffLogoutButton), findsOneWidget);
     expect(find.text('Keluar dari Akun'), findsOneWidget);
 
@@ -208,6 +214,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(StaffProfileSectionHeader), findsNWidgets(2));
+    expect(find.byIcon(Icons.school_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.local_hospital_rounded), findsOneWidget);
     expect(find.byType(StaffLogoutButton), findsOneWidget);
     expect(find.text('Keluar dari Akun'), findsOneWidget);
 

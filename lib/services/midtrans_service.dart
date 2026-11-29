@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
-/// Service untuk berkomunikasi dengan backend Midtrans (Node.js Express).
+/// Service untuk berkomunikasi dengan backend Midtrans (terpadu di Vercel).
 ///
 /// PENTING:
 /// - Server Key dan Client Key HANYA disimpan di backend demi keamanan.
@@ -14,13 +14,8 @@ class MidtransService {
   factory MidtransService() => _instance;
   MidtransService._internal();
 
-  /// Konfigurasi URL backend:
-  /// - Emulator Android : 'http://10.0.2.2:4000'
-  /// - HP Asli (Fisik)  : 'http://10.128.104.42:4000' (IP laptop Anda pada Wi-Fi saat ini)
-  /// - iOS Simulator    : 'http://localhost:4000'
-  ///
-  /// Diatur otomatis ke IP laptop Anda untuk pengujian di HP fisik:
-  static const String defaultBaseUrl = 'http://10.128.104.42:4000';
+  /// Base URL backend terpadu di Vercel
+  static const String defaultBaseUrl = 'https://pediagrow-backend.vercel.app';
 
   String _baseUrl = defaultBaseUrl;
 
@@ -62,7 +57,7 @@ class MidtransService {
               'customerEmail': customerEmail,
             }),
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 20));
 
       if (response.statusCode == 200) {
         final dynamic data = jsonDecode(response.body);
@@ -90,13 +85,12 @@ class MidtransService {
       }
     } on TimeoutException {
       throw Exception(
-        'Koneksi timeout ke backend Midtrans ($baseUrl). Pastikan server backend Node.js sedang menyala di port 4000.',
+        'Koneksi timeout ke backend Midtrans ($baseUrl). Periksa koneksi internet Anda.',
       );
     } on SocketException catch (e) {
       throw Exception(
         'Tidak dapat terhubung ke backend Midtrans di $baseUrl.\n'
-        '1. Pastikan backend Node.js telah dijalankan ("npm run dev" di folder android/midtrans-backend).\n'
-        '2. Jika menggunakan HP fisik, ganti baseUrl dengan IP Laptop di MidtransService.defaultBaseUrl.\n'
+        'Pastikan perangkat terhubung ke internet dan server backend sedang aktif.\n'
         'Detail: ${e.message}',
       );
     } on http.ClientException catch (e) {
@@ -123,7 +117,7 @@ class MidtransService {
     try {
       final response = await http
           .get(uri)
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final dynamic data = jsonDecode(response.body);

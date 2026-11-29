@@ -15,6 +15,7 @@ import '../pmik_superadmin/riwayat_konsultasi/daftar_riwayat_konsultasi_admin_pa
 import '../../shared/widgets/illustration_forest_footer.dart';
 import '../../shared/widgets/pedia_bottom_nav_bar.dart';
 import '../../shared/widgets/staff_logout_widgets.dart';
+import '../../shared/widgets/staff_profile_section_header.dart';
 
 /// Halaman Profil PMIK Admin PediaGrow.
 ///
@@ -321,15 +322,9 @@ class _ProfilPmikPageState extends State<ProfilPmikPage> {
                                 const SizedBox(height: 24.0),
 
                                 // 2. INFORMASI UMUM
-                                Text(
-                                  'Informasi Umum',
-                                  style: GoogleFonts.lato(
-                                    fontSize: 18.0,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? const Color(0xFFE9EDEF)
-                                        : const Color(0xFF0B1014),
-                                  ),
+                                const StaffProfileSectionHeader(
+                                  icon: Icons.info_rounded,
+                                  title: 'Informasi Umum',
                                 ),
                                 const SizedBox(height: 12.0),
                                 _buildGeneralInfoCard(isDark),
