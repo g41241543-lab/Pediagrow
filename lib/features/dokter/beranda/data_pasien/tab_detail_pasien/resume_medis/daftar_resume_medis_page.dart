@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../../../core/services/resume_medis_service.dart';
@@ -6,7 +6,6 @@ import '../../../../../../models/child_model.dart';
 import '../../../../../../models/resume_medis_model.dart';
 import '../../../../../../models/user_model.dart';
 import '../../../../../../shared/widgets/doctor_live_avatar.dart';
-import '../../../../../../shared/widgets/pedia_banner.dart';
 import 'detail_resume_medis_page.dart';
 
 /// Halaman Daftar Resume Medis.
@@ -54,137 +53,6 @@ class _DaftarResumeMedisPageState extends State<DaftarResumeMedisPage>
       userId: widget.user?.id,
     );
     _searchController.addListener(_onSearchChanged);
-  }
-
-  Future<void> _confirmDeleteResume(ResumeMedisModel resume) async {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: true,
-      barrierColor: Colors.black.withValues(alpha: 0.54),
-      builder: (dialogCtx) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          backgroundColor: isDark ? const Color(0xFF1A2228) : Colors.white,
-          elevation: 8,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Hapus Data',
-                  style: GoogleFonts.lato(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: isDark
-                        ? const Color(0xFFE9EDEF)
-                        : const Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Mohon pastikan ulang sebelum menghapus resume medis. Apakah anda yakin ingin menghapus?',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.lato(
-                    fontSize: 14,
-                    color: isDark
-                        ? const Color(0xFF8696A0)
-                        : const Color(0xFF7F7F7F),
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 40,
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.of(dialogCtx).pop(true),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: isDark
-                                ? const Color(0xFF242E35)
-                                : Colors.white,
-                            side: BorderSide(
-                              color: isDark
-                                  ? const Color(0xFF2C363D)
-                                  : const Color(0xFFC5C5C5),
-                              width: 1.0,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: EdgeInsets.zero,
-                          ),
-                          child: Text(
-                            'Ya',
-                            style: GoogleFonts.lato(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? const Color(0xFFE9EDEF)
-                                  : const Color(0xFF0F172A),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SizedBox(
-                        height: 40,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.of(dialogCtx).pop(false),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF3985E7),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: EdgeInsets.zero,
-                          ),
-                          child: Text(
-                            'Tidak',
-                            style: GoogleFonts.lato(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-
-    if (confirmed == true && mounted) {
-      try {
-        await ResumeMedisService().deleteResumeMedis(resume.id);
-        if (mounted) {
-          PediaBanner.showSuccess(
-            context,
-            message: 'Berhasil Menghapus Resume Medis',
-          );
-        }
-      } catch (e) {
-        if (mounted) {
-          PediaBanner.showError(
-            context,
-            message: 'Gagal menghapus resume medis: $e',
-          );
-        }
-      }
-    }
   }
 
   @override
@@ -430,8 +298,8 @@ class _DaftarResumeMedisPageState extends State<DaftarResumeMedisPage>
           width: 1.5,
         ),
       ),
-      onTap: () async {
-        final result = await Navigator.of(context).push(
+      onTap: () {
+        Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => DetailResumeMedisPage(
               resume: resume,
@@ -440,14 +308,8 @@ class _DaftarResumeMedisPageState extends State<DaftarResumeMedisPage>
             ),
           ),
         );
-        if (result == 'deleted' && mounted) {
-          PediaBanner.showSuccess(
-            context,
-            message: 'Berhasil Menghapus Resume Medis',
-          );
-        }
       },
-      onDelete: () => _confirmDeleteResume(resume),
+      onDelete: null,
     );
   }
 }
