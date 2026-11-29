@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../models/booking_consultation_model.dart';
 import '../../models/jadwal_praktik_model.dart';
 import '../../models/notification_model.dart';
+import '../../models/superadmin_notification_model.dart';
 
 export '../../models/jadwal_praktik_model.dart';
 import 'booking_service.dart';
@@ -301,14 +302,17 @@ class JadwalDokterService {
 
     // Jika Superadmin yang mengubah jadwal dokter, kirim notifikasi ke dokter
     if (sendNotification && rolePelaku.toLowerCase() == 'superadmin') {
-      NotificationService().addNotification(
-        NotificationItem(
+      SuperadminNotificationService().addNotification(
+        SuperadminNotificationItem(
           id: 'jadwal_${DateTime.now().millisecondsSinceEpoch}',
           title: 'Jadwal Praktik Diperbarui',
           message:
               'Superadmin telah memperbarui jadwal konsultasi standar Anda.',
           date: DateTime.now(),
-          type: NotificationType.consultation,
+          type: SuperadminNotificationType.jadwal,
+          actionType: SuperadminActionType.edit,
+          role: 'dokter',
+          recipientId: dokterId,
         ),
       );
     }
