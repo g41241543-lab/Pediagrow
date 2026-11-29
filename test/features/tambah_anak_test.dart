@@ -26,13 +26,12 @@ void main() {
       // Foto profil section
       expect(find.text('Unggah Foto Anda'), findsOneWidget);
 
-      // Field labels
+      // Field labels (sesuai konsep SATUSEHAT: KK & NIK Anak)
+      expect(find.textContaining('Nomor Kartu Keluarga (KK)', skipOffstage: false), findsWidgets);
+      expect(find.textContaining('NIK Anak', skipOffstage: false), findsWidgets);
       expect(find.textContaining('Nama Lengkap', skipOffstage: false), findsWidgets);
       expect(find.textContaining('Tanggal Lahir', skipOffstage: false), findsWidgets);
       expect(find.textContaining('Jenis Kelamin', skipOffstage: false), findsWidgets);
-      expect(find.text('Data Kelahiran', skipOffstage: false), findsOneWidget);
-      expect(find.text('Foto Si Kecil', skipOffstage: false), findsOneWidget);
-      expect(find.text('+ Unggah Foto', skipOffstage: false), findsOneWidget);
       expect(find.textContaining('Apakah Anak Anda Lahir Prematur?', skipOffstage: false), findsWidgets);
       expect(find.textContaining('Berat Badan Saat Lahir (kg)', skipOffstage: false), findsWidgets);
       expect(find.textContaining('Tinggi Badan Saat Lahir (cm)', skipOffstage: false), findsWidgets);
@@ -46,7 +45,7 @@ void main() {
       expect(find.text('Beranda'), findsOneWidget);
       expect(find.text('Konsultasi'), findsOneWidget);
       expect(find.text('Riwayat Konsultasi'), findsOneWidget);
-      expect(find.text('Profil Ibu'), findsOneWidget);
+      expect(find.text('Profil'), findsOneWidget);
     });
 
     testWidgets('Field kondisional awalnya tersembunyi', (tester) async {
@@ -134,8 +133,9 @@ void main() {
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
-      // Isi Nama Lengkap
-      final namaField = find.byType(TextFormField).first;
+      // Isi Nama Lengkap (field ke-3 setelah Nomor KK dan NIK Anak)
+      final namaField = find.widgetWithText(TextFormField, 'Nama Lengkap');
+      await tester.ensureVisible(namaField);
       await tester.enterText(namaField, 'Kaia Anastasya');
       await tester.pumpAndSettle();
 

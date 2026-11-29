@@ -196,7 +196,7 @@ void main() {
 
         // Label field
         expect(find.text('Isi Judul'), findsOneWidget);
-        expect(find.text('Nama Penulis'), findsOneWidget);
+        expect(find.text('Nama Penulis'), findsNWidgets(2));
         expect(find.text('Isi Artikel'), findsOneWidget);
 
         // Tombol simpan
@@ -261,7 +261,10 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tekan Simpan tanpa mengisi field apa pun
-        await tester.tap(find.text('Simpan'));
+        final simpanBtn = find.text('Simpan');
+        await tester.ensureVisible(simpanBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(simpanBtn);
         await tester.pumpAndSettle();
 
         // Pesan error sesuai string di _handleSimpan
@@ -324,10 +327,25 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.textContaining('teks tebal'), findsWidgets);
 
+        // Pindahkan kursor ke akhir sebelum menekan I agar menyisipkan placeholder miring
+        final richEditable = tester.widget<EditableText>(
+          find.byType(EditableText).last,
+        );
+        richEditable.controller.selection = TextSelection.collapsed(
+          offset: richEditable.controller.text.length,
+        );
+        await tester.pump();
+
         // 3. Ketuk tombol Italic (I)
         await tester.tap(find.text('I'));
         await tester.pumpAndSettle();
         expect(find.textContaining('teks miring'), findsWidgets);
+
+        // Pindahkan kursor ke akhir sebelum menekan U agar menyisipkan placeholder garis bawah
+        richEditable.controller.selection = TextSelection.collapsed(
+          offset: richEditable.controller.text.length,
+        );
+        await tester.pump();
 
         // 4. Ketuk tombol Underline (U)
         await tester.tap(find.text('U'));

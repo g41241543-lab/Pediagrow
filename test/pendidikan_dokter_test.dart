@@ -5,6 +5,7 @@ import 'package:pediagrow/features/dokter/profil_dokter_page.dart' as dokter_vie
 import 'package:pediagrow/features/pengguna/konsultasi/profil_dokter_page.dart' as user_view;
 import 'package:pediagrow/features/pmik_superadmin/profil/hak_akses/edit_dokter_akses_page.dart';
 import 'package:pediagrow/features/pmik_superadmin/profil/hak_akses/tambah_dokter_akses_page.dart';
+import 'package:pediagrow/features/pmik_superadmin/profil/hak_akses/widgets/pendidikan_triplet_input.dart';
 import 'package:pediagrow/models/doctor_model.dart';
 
 void main() {
@@ -71,7 +72,9 @@ void main() {
 
       expect(find.text('Pendidikan'), findsOneWidget);
       expect(find.text('Tempat Praktik'), findsOneWidget);
-      expect(find.text('Universitas Airlangga - Spesialis Anak'), findsOneWidget);
+      expect(find.byType(PendidikanTripletCard), findsOneWidget);
+      expect(find.text('Universitas Airlangga'), findsOneWidget);
+      expect(find.text('Spesialis Anak'), findsAtLeastNWidgets(1));
     });
 
     testWidgets('TambahDokterAksesPage: memiliki section Pendidikan', (tester) async {

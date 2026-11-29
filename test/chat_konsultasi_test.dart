@@ -48,7 +48,7 @@ void main() {
 
       // Date badge and Attachment
       expect(find.text('Hari ini'), findsOneWidget);
-      expect(find.text('Formulir Keluhan Pasien'), findsOneWidget);
+      expect(find.text('Formulir Keluhan Anak'), findsOneWidget);
 
       // Input elements
       expect(find.byIcon(Icons.add), findsOneWidget);

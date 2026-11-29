@@ -645,28 +645,27 @@ class _DaftarRiwayatPageState extends State<DaftarRiwayatPage> {
           physics: const ClampingScrollPhysics(),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: IntrinsicHeight(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildSearchBar(isDark),
-                  Expanded(
-                    child: Center(
-                      child: RiwayatEmptyState(
-                        onAction: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const DaftarDokterPage(),
-                            ),
-                          );
-                        },
-                      ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(isDark),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Center(
+                    child: RiwayatEmptyState(
+                      onAction: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const DaftarDokterPage(),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                  const SizedBox(height: 16.0),
-                  const IllustrationForestFooter(fit: BoxFit.fitWidth),
-                ],
-              ),
+                ),
+                const IllustrationForestFooter(fit: BoxFit.fitWidth),
+              ],
             ),
           ),
         );

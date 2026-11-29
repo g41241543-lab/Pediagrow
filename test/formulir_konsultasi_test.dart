@@ -127,7 +127,7 @@ void main() {
         );
 
         // Set the active child BEFORE opening the form (no child widget param)
-        ChildService().addChild(activeChild);
+        await ChildService().addChild(activeChild);
 
         await tester.pumpWidget(
           const MaterialApp(

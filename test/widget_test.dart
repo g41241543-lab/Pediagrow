@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pediagrow/features/auth/auth_choice_page.dart';
 import 'package:pediagrow/features/auth/register_page.dart';
@@ -105,7 +106,10 @@ void main() {
     // Verify field hint texts
     expect(find.text('Masukkan nama lengkap anda'), findsOneWidget);
     expect(find.text('Masukkan email aktif anda'), findsOneWidget);
-    expect(find.text('Kata Sandi min. 6 karakter'), findsOneWidget);
+    expect(
+      find.text('Min. 6 karakter (huruf besar, kecil, angka, simbol)'),
+      findsOneWidget,
+    );
     expect(find.text('Ulangi kata sandi yang dimasukkan'), findsOneWidget);
 
     // Verify buttons
@@ -158,13 +162,13 @@ void main() {
       findsOneWidget,
     );
 
-    // 4. Test Password without symbol / combination
+    // 4. Test Password without capital letter / combination
     await tester.enterText(emailField, 'budi.santoso@gmail.com');
     await tester.enterText(passField, '123456');
     await tester.tap(registerBtn);
     await tester.pumpAndSettle();
     expect(
-      find.text('Kata sandi harus kombinasi huruf, angka, dan simbol'),
+      find.text('Kata sandi harus mengandung huruf kapital (A-Z)'),
       findsOneWidget,
     );
 
@@ -178,18 +182,17 @@ void main() {
       findsOneWidget,
     );
 
-    // 6. Test valid submission
+    // 6. Test valid submission (client validation passes; Firebase unavailable in unit test)
     await tester.enterText(confirmField, 'PediaGrow123!');
     await tester.tap(registerBtn);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(
-      find.text('Pendaftaran berhasil! Mengalihkan ke halaman pilihan akun...'),
+      find.text('Koneksi database tidak tersedia.'),
       findsOneWidget,
     );
-    await tester.pumpAndSettle(const Duration(milliseconds: 1200));
   });
 
-  testWidgets('RegisterPage opens Google Account picker bottom sheet', (
+  testWidgets('RegisterPage Google Sign-In button triggers Google auth flow', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(412, 915);
@@ -197,16 +200,35 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    const googleChannel = MethodChannel('plugins.flutter.io/google_sign_in');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(googleChannel, (MethodCall call) async {
+      if (call.method == 'init' || call.method == 'signOut') {
+        return null;
+      }
+      if (call.method == 'signIn') {
+        throw PlatformException(
+          code: 'network_error',
+          message: 'ApiException: 7:',
+        );
+      }
+      return null;
+    });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(googleChannel, null);
+    });
+
     await tester.pumpWidget(const MaterialApp(home: RegisterPage()));
 
     // Scroll to and click Daftar dengan Google
     final googleBtn = find.byKey(const Key('google_register_button'));
     await tester.ensureVisible(googleBtn);
+    await tester.pumpAndSettle();
     await tester.tap(googleBtn);
     await tester.pumpAndSettle();
 
-    // Verify modal bottom sheet is displayed
-    expect(find.text('Pilih akun Google'), findsOneWidget);
-    expect(find.text('pengguna.pediagrow@gmail.com'), findsOneWidget);
+    // Verify Google auth error dialog appears gracefully when Google sign-in fails
+    expect(find.text('Gagal Terhubung ke Google'), findsOneWidget);
   });
 }

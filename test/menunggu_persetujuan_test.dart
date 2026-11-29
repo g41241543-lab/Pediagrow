@@ -4,8 +4,8 @@ import 'package:pediagrow/features/pengguna/konsultasi/menunggu_persetujuan_page
 import 'package:pediagrow/models/doctor_model.dart';
 
 void main() {
-  group('MenungguPersetujuanPage Widget Tests', () {
-    testWidgets('Renders page with default doctor dr. Ririn Esterina, Sp.A', (
+  group('MenungguPersetujuanPage (BookingDokterPage) Widget Tests', () {
+    testWidgets('Renders booking page with default doctor dr. Reny, Sp.A', (
       WidgetTester tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -19,27 +19,19 @@ void main() {
         ),
       );
 
-      // Settle entrance animations
       await tester.pumpAndSettle(const Duration(milliseconds: 1200));
 
       // Header verification
-      expect(find.text('Menunggu Persetujuan Dokter'), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+      expect(find.text('Formulir Booking Dokter'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
 
-      // Doctor verification
-      expect(find.text('dr. Ririn Esterina, Sp.A'), findsOneWidget);
+      // Doctor verification (fallback DoctorModel.defaultDoctor)
+      expect(find.text('dr. Reny, Sp.A'), findsOneWidget);
       expect(find.text('Spesialis Anak'), findsWidgets);
 
-      // Timeline stages verification
-      expect(find.text('Permintaan konsultasi dibuat'), findsOneWidget);
-      expect(find.text('Menunggu persetujuan dokter'), findsOneWidget);
-      expect(find.text('Lanjut isi formulir'), findsOneWidget);
-
-      // Main status text
-      expect(find.text('Menunggu persetujuan dokter...'), findsOneWidget);
-
-      // Countdown box present
-      expect(find.textContaining(':'), findsWidgets);
+      // Booking sections verification
+      expect(find.text('Pilih Tanggal Booking'), findsOneWidget);
+      expect(find.text('Pilih Sesi Waktu'), findsOneWidget);
     });
 
     testWidgets('Renders page dynamically with custom doctor dr. Ahmad Nuri, Sp. A', (
@@ -66,20 +58,8 @@ void main() {
 
       expect(find.text('dr. Ahmad Nuri, Sp. A'), findsOneWidget);
       expect(find.text('Spesialis Anak Konsultan'), findsOneWidget);
-      expect(find.text('dr. Ririn Esterina, Sp.A'), findsNothing);
+      expect(find.text('dr. Reny, Sp.A'), findsNothing);
     });
-
-    testWidgets(
-      'State transition to accepted shows "Isi Formulir" and navigates',
-      (WidgetTester tester) async {},
-      skip: true,
-    );
-
-    testWidgets(
-      'State transition to expired shows "Kembali ke Daftar Dokter" and navigates',
-      (WidgetTester tester) async {},
-      skip: true,
-    );
 
     testWidgets('Back button navigates back', (
       WidgetTester tester,
@@ -115,7 +95,7 @@ void main() {
       expect(find.byType(MenungguPersetujuanPage), findsOneWidget);
 
       // Tap back button
-      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
 
       // Verified popped back

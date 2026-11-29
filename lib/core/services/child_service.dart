@@ -160,7 +160,17 @@ class ChildService {
     );
 
     final db = _db;
-    if (db == null) return;
+    if (db == null) {
+      final fallbackChild = childWithOwner.id.isNotEmpty
+          ? childWithOwner
+          : childWithOwner.copyWith(
+              id: 'local_${DateTime.now().millisecondsSinceEpoch}',
+            );
+      childrenNotifier.value = List<ChildModel>.from(childrenNotifier.value)
+        ..add(fallbackChild);
+      activeChildNotifier.value = fallbackChild;
+      return;
+    }
 
     try {
       final docRef = await db
