@@ -62,8 +62,17 @@ class ArtikelService {
 
   /// Memastikan listener aktif dan data pertama sudah diterima.
   Future<void> _ensureListening() {
+    if (_col == null) {
+      if (_articlesNotifier.value.isEmpty) {
+        _articlesNotifier.value = List.of(ArtikelModel.seedArticles);
+      }
+      return Future.value();
+    }
+
     final existing = _ready;
-    if (existing != null) return existing.future;
+    if (existing != null) {
+      return existing.isCompleted ? Future.value() : existing.future;
+    }
 
     final completer = Completer<void>();
     _ready = completer;

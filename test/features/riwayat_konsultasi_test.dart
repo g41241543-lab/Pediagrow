@@ -37,10 +37,11 @@ void main() {
 
       // Verifikasi empty state
       expect(find.byType(RiwayatEmptyState), findsOneWidget);
-      expect(find.text('Belum ada riwayat konsultasi'), findsOneWidget);
+      expect(find.text('Belum Ada Riwayat Konsultasi'), findsOneWidget);
 
       // Tidak ada card konsultasi
       expect(find.byType(RiwayatConsultationCard), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(
@@ -59,12 +60,12 @@ void main() {
       );
       await tester.pump();
 
-      // Verifikasi bahwa card riwayat muncul
+      // Verifikasi bahwa card riwayat muncul sesuai desain terbaru RiwayatConsultationCard
       expect(find.byType(RiwayatConsultationCard), findsOneWidget);
       expect(find.text(RiwayatKonsultasiModel.sampleRiwayat1.doctorName), findsOneWidget);
-      expect(find.text('Anak : Kaia Anastasya'), findsOneWidget);
+      expect(find.text('Kaia Anastasya'), findsOneWidget);
       expect(
-        find.text('Keluhan : BB anak naik turun dan nafsu makan berkurang'),
+        find.text('Ringkasan: ${RiwayatKonsultasiModel.sampleRiwayat1.summary}'),
         findsOneWidget,
       );
       expect(find.text('Selesai'), findsOneWidget);
@@ -74,14 +75,15 @@ void main() {
       await tester.tap(find.byType(RiwayatConsultationCard));
       await tester.pumpAndSettle();
 
-      // Verifikasi halaman Detail Konsultasi terbuka
+      // Verifikasi halaman Detail Riwayat Konsultasi terbuka
       expect(find.byType(DetailKonsultasiPage), findsOneWidget);
-      expect(find.text('Detail Konsultasi'), findsOneWidget);
+      expect(find.text('Detail Riwayat Konsultasi'), findsOneWidget);
+      expect(find.text('Dokter Pemeriksa'), findsOneWidget);
       expect(find.text('Dokter Spesialis Anak'), findsOneWidget);
-      expect(find.text('Nama anak'), findsOneWidget);
       expect(find.text('Kaia Anastasya'), findsOneWidget);
       expect(find.text('Tanggal Konsultasi'), findsOneWidget);
-      expect(find.text('Status Konsultasi'), findsOneWidget);
+      expect(find.text('Waktu Sesi'), findsOneWidget);
+      expect(find.text('Berat Badan'), findsOneWidget);
       expect(find.text('Keluhan'), findsOneWidget);
       expect(find.text('Ringkasan Konsultasi'), findsOneWidget);
     });
@@ -101,7 +103,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Detail Konsultasi'), findsOneWidget);
+      expect(find.text('Detail Riwayat Konsultasi'), findsOneWidget);
       expect(find.text(RiwayatKonsultasiModel.sampleRiwayat1.doctorName), findsOneWidget);
 
       // Cari tombol kembali dan tap
@@ -127,8 +129,8 @@ void main() {
       await tester.pump();
 
       expect(find.byType(RiwayatConsultationCard), findsNWidgets(RiwayatKonsultasiModel.mockMultiList.length));
-      expect(find.text(RiwayatKonsultasiModel.sampleRiwayat1.doctorName), findsOneWidget);
-      expect(find.text(RiwayatKonsultasiModel.sampleRiwayatDevaro.doctorName), findsOneWidget);
+      expect(find.text(RiwayatKonsultasiModel.sampleRiwayat1.doctorName), findsNWidgets(2));
+      expect(find.text(RiwayatKonsultasiModel.sampleRiwayatAmara.doctorName), findsNWidgets(2));
 
       // Pastikan tidak ada RenderFlex overflow
       expect(tester.takeException(), isNull);

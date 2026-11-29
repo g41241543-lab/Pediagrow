@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pediagrow/core/services/session_service.dart';
 import 'package:pediagrow/features/auth/auth_choice_page.dart';
 import 'package:pediagrow/features/auth/login_page.dart';
-import 'package:pediagrow/features/dokter/beranda/beranda_dokter_page.dart';
+import 'package:pediagrow/features/dokter/dokter_shell.dart';
 import 'package:pediagrow/features/pengguna/beranda/beranda_page.dart';
 import 'package:pediagrow/features/pmik_admin/beranda/beranda_pmik_page.dart';
-import 'package:pediagrow/features/pmik_superadmin/beranda/beranda_superadmin_page.dart';
+import 'package:pediagrow/features/pmik_superadmin/superadmin_shell.dart';
 import 'package:pediagrow/models/staff_account_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -118,7 +118,7 @@ void main() {
       expect(prefs.getString('pediagrow_session_role'), isNull);
     });
 
-    test('Staf Dokter: Ditinggalkan < 10 menit langsung masuk BerandaDokterPage', () async {
+    test('Staf Dokter: Ditinggalkan < 10 menit langsung masuk DokterShell', () async {
       final now = DateTime.now();
       final lastLeft = now.subtract(const Duration(minutes: 3)).millisecondsSinceEpoch;
 
@@ -138,7 +138,7 @@ void main() {
       await prefs.setInt('pediagrow_session_staff_last_left', lastLeft);
 
       final destination = await sessionService.getInitialDestination();
-      expect(destination.page, isA<BerandaDokterPage>());
+      expect(destination.page, isA<DokterShell>());
       expect(destination.expiredMessage, isNull);
     });
 
@@ -166,7 +166,7 @@ void main() {
       expect(destination.expiredMessage, isNull);
     });
 
-    test('Staf Superadmin: Ditinggalkan < 10 menit langsung masuk BerandaSuperadminPage', () async {
+    test('Staf Superadmin: Ditinggalkan < 10 menit langsung masuk SuperadminShell', () async {
       final now = DateTime.now();
       final lastLeft = now.subtract(const Duration(minutes: 4)).millisecondsSinceEpoch;
 
@@ -186,7 +186,7 @@ void main() {
       await prefs.setInt('pediagrow_session_staff_last_left', lastLeft);
 
       final destination = await sessionService.getInitialDestination();
-      expect(destination.page, isA<BerandaSuperadminPage>());
+      expect(destination.page, isA<SuperadminShell>());
       expect(destination.expiredMessage, isNull);
     });
 
