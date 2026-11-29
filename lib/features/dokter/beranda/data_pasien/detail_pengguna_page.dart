@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -9,7 +10,7 @@ import '../../../../models/user_model.dart';
 /// Menampilkan:
 /// - Header fixed 56dp dengan tombol kembali & judul "Data Orangtua".
 /// - Card profil orang tua dengan avatar foto / inisial, nama, email, dan status akun.
-/// - Card biodata lengkap orang tua: nama, email, nomor telepon, jenis kelamin,
+/// - Card biodata lengkap orang tua: nama, email, no kk, nik, jenis kelamin,
 ///   tanggal lahir, provinsi, kota/kabupaten, kecamatan, dan kelurahan/desa.
 /// - Sesuai instruksi: list anak di bawahnya sudah tidak ditampilkan lagi.
 class DetailPenggunaPage extends StatefulWidget {
@@ -26,13 +27,46 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
   static const Color _colorLabelGrey = Color(0xFF667781);
   static const Color _colorTextBlack = Color(0xFF1A2228);
 
+  UserModel? _updatedUser;
+
+  UserModel get _user => _updatedUser ?? widget.user;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchLatestUserData();
+  }
+
+  @override
+  void didUpdateWidget(covariant DetailPenggunaPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.user.id != widget.user.id) {
+      _updatedUser = null;
+      _fetchLatestUserData();
+    }
+  }
+
+  Future<void> _fetchLatestUserData() async {
+    final uid = widget.user.id;
+    if (uid.isEmpty) return;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
+      if (doc.exists && doc.data() != null && mounted) {
+        setState(() {
+          _updatedUser = UserModel.fromMap({...doc.data()!, 'id': doc.id});
+        });
+      }
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF0B1014)
-          : Colors.white,
+      backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -121,7 +155,7 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
   // ──────────────────────────────────────────────────────────────
   Widget _buildProfileHeaderCard() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final u = widget.user;
+    final u = _user;
     final initialLetter = u.name.isNotEmpty ? u.name[0].toUpperCase() : 'O';
 
     return Container(
@@ -273,12 +307,16 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
   // ──────────────────────────────────────────────────────────────
   Widget _buildBiodataTable() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final u = widget.user;
+    final u = _user;
 
     final rows = <_TableRowData>[
       _TableRowData(
         label: 'Nama Lengkap',
         value: u.name.isNotEmpty ? u.name : '-',
+      ),
+      _TableRowData(
+        label: 'Email',
+        value: u.email.isNotEmpty ? u.email : '-',
       ),
       _TableRowData(
         label: 'Nomor Kartu Keluarga (KK)',
@@ -288,13 +326,14 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
         label: 'NIK',
         value: u.nik?.isNotEmpty == true ? u.nik! : '-',
       ),
-      _TableRowData(label: 'Email', value: u.email.isNotEmpty ? u.email : '-'),
       _TableRowData(
-        label: 'Nomor Telepon',
-        value: u.phone?.isNotEmpty == true ? u.phone! : '-',
+        label: 'Jenis Kelamin',
+        value: _formatGender(u.gender),
       ),
-      _TableRowData(label: 'Jenis Kelamin', value: _formatGender(u.gender)),
-      _TableRowData(label: 'Tanggal Lahir', value: _formatDate(u.birthDate)),
+      _TableRowData(
+        label: 'Tanggal Lahir',
+        value: _formatDate(u.birthDate),
+      ),
       _TableRowData(
         label: 'Provinsi',
         value: u.province?.isNotEmpty == true ? u.province! : '-',
@@ -425,22 +464,37 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
 
   String _formatDate(String? d) {
     if (d == null || d.trim().isEmpty) return '-';
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    if (d.contains('/')) {
+      final parts = d.split('/');
+      if (parts.length == 3) {
+        final day = int.tryParse(parts[0]);
+        final month = int.tryParse(parts[1]);
+        final year = int.tryParse(parts[2]);
+        if (day != null &&
+            month != null &&
+            year != null &&
+            month >= 1 &&
+            month <= 12) {
+          return '$day ${months[month - 1]} $year';
+        }
+      }
+    }
     try {
       final dt = DateTime.parse(d);
-      const months = [
-        'Januari',
-        'Februari',
-        'Maret',
-        'April',
-        'Mei',
-        'Juni',
-        'Juli',
-        'Agustus',
-        'September',
-        'Oktober',
-        'November',
-        'Desember',
-      ];
       return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
     } catch (_) {
       return d;

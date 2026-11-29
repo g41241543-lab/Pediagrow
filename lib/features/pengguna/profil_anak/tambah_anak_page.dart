@@ -1327,15 +1327,7 @@ class _TambahAnakPageState extends State<TambahAnakPage> {
     return Container(
       height: 56,
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A2228) : Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF),
-            width: 1,
-          ),
-        ),
-      ),
+      color: isDark ? const Color(0xFF1A2228) : Colors.white,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

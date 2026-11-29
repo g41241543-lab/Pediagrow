@@ -597,10 +597,19 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
           onTap: () => _navigateTo(const TentangAplikasiPage()),
         ),
 
-        // 5. Keluar (logout outline -> konfirmasi dialog)
+        // 5. Syarat dan Ketentuan (document outline -> terms_page.dart)
+        _buildMenuItem(
+          icon: Icons.description_outlined,
+          title: 'Syarat dan Ketentuan',
+          onTap: () => _navigateTo(const TermsPage()),
+        ),
+
+        // 6. Keluar (logout outline -> konfirmasi dialog) — merah, paling bawah
         _buildMenuItem(
           icon: Icons.logout_rounded,
           title: 'Keluar',
+          isRed: true,
+          showDivider: false,
           onTap: () {
             // Set guard SEBELUM membuka dialog agar _onUserUpdated tidak
             // memicu rebuild saat sesi dihapus di belakang layar.
@@ -614,14 +623,6 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
             });
           },
         ),
-
-        // 6. Syarat dan Ketentuan (document outline -> terms_page.dart)
-        _buildMenuItem(
-          icon: Icons.description_outlined,
-          title: 'Syarat dan Ketentuan',
-          onTap: () => _navigateTo(const TermsPage()),
-          showDivider: true,
-        ),
       ],
     );
   }
@@ -632,9 +633,12 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
     required String title,
     required VoidCallback onTap,
     bool showDivider = true,
+    bool isRed = false,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final itemTextColor = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF000000);
+    final itemTextColor = isRed
+        ? const Color(0xFFE53935)
+        : (isDark ? const Color(0xFFE9EDEF) : const Color(0xFF000000));
     final itemDividerColor = isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
 
     return Column(
