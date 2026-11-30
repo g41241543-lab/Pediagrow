@@ -17,6 +17,7 @@ import '../../../shared/widgets/illustration_forest_footer.dart';
 import '../../../shared/widgets/pedia_banner.dart';
 
 import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
+import '../../../shared/widgets/pedia_confirm_dialog.dart';
 
 import '../../../shared/widgets/pedia_wheel_time_picker_dialog.dart';
 
@@ -2651,137 +2652,42 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
 
 
-  void _confirmHapusCuti(CutiDokterModel cuti) {
-
-    showDialog(
-
-      context: context,
-
-      builder: (ctx) => AlertDialog(
-
-        backgroundColor: _cardBg,
-
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-
-        title: Text(
-
-          'Hapus Cuti?',
-
-          style: GoogleFonts.lato(
-
-            fontWeight: FontWeight.bold,
-
-            color: _textBlack,
-
-          ),
-
-        ),
-
-        content: Text(
-
-          'Jadwal dokter pada tanggal ini akan kembali aktif sesuai jadwal mingguan.',
-
-          style: GoogleFonts.lato(color: _textBlack),
-
-        ),
-
-        actions: [
-
-          TextButton(
-
-            onPressed: () => Navigator.of(ctx).pop(),
-
-            child: Text('Batal', style: GoogleFonts.lato(color: _textGrey)),
-
-          ),
-
-          ElevatedButton(
-
-            style: ElevatedButton.styleFrom(
-
-              backgroundColor: const Color(0xFFEF4444),
-
-              foregroundColor: Colors.white,
-
-              elevation: 3,
-
-              shadowColor: const Color(0xFFEF4444).withValues(alpha: 0.4),
-
-              shape: RoundedRectangleBorder(
-
-                borderRadius: BorderRadius.circular(20),
-
-              ),
-
-            ),
-
-            onPressed: () async {
-              if (widget.isDraftMode) {
-                setState(() {
-                  _draftCuti = _draftCuti.where((c) => c.id != cuti.id).toList();
-                });
-                widget.onDraftSaved?.call(
-                  List<JadwalPraktikModel>.from(_savedDraftJadwal),
-                  List<CutiDokterModel>.from(_draftCuti),
-                );
-                if (ctx.mounted) {
-                  Navigator.of(ctx).pop();
-                }
-                if (mounted) {
-                  PediaBanner.showSuccess(
-                    context,
-                    message: 'Cuti dokter dihapus dari draf.',
-                  );
-                }
-                return;
-              }
-
-              await _jadwalService.hapusCuti(cuti.id);
-
-              if (ctx.mounted) {
-
-                Navigator.of(ctx).pop();
-
-              }
-
-              if (mounted) {
-
-                PediaBanner.showSuccess(
-
-                  context,
-
-                  message: 'Cuti dokter dihapus.',
-
-                );
-
-              }
-
-            },
-
-            child: Text(
-
-              'Hapus',
-
-              style: GoogleFonts.lato(
-
-                fontWeight: FontWeight.bold,
-
-                color: Colors.white,
-
-                fontSize: 14,
-
-              ),
-
-            ),
-
-          ),
-
-        ],
-
-      ),
-
+  void _confirmHapusCuti(CutiDokterModel cuti) async {
+    final confirmed = await PediaConfirmDialog.show(
+      context,
+      title: 'Hapus Cuti',
+      message: 'Apakah Anda yakin ingin menghapus jadwal cuti ini?',
+      cancelText: 'Batal',
+      confirmText: 'Hapus',
     );
 
+    if (confirmed != true || !mounted) return;
+
+    if (widget.isDraftMode) {
+      setState(() {
+        _draftCuti = _draftCuti.where((c) => c.id != cuti.id).toList();
+      });
+      widget.onDraftSaved?.call(
+        List<JadwalPraktikModel>.from(_savedDraftJadwal),
+        List<CutiDokterModel>.from(_draftCuti),
+      );
+      if (mounted) {
+        PediaBanner.showSuccess(
+          context,
+          message: 'Cuti dokter dihapus dari draf.',
+        );
+      }
+      return;
+    }
+
+    await _jadwalService.hapusCuti(cuti.id);
+
+    if (mounted) {
+      PediaBanner.showSuccess(
+        context,
+        message: 'Cuti dokter dihapus.',
+      );
+    }
   }
 
 }

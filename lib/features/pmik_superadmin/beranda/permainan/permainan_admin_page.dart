@@ -7,6 +7,7 @@ import '../../../../models/soal_model.dart';
 import '../../../../models/staff_account_model.dart';
 import '../../../../shared/widgets/illustration_forest_footer.dart';
 import '../../../../shared/widgets/pedia_bottom_nav_bar.dart';
+import '../../../../shared/widgets/pedia_confirm_dialog.dart';
 import '../../../pengguna/beranda/widgets/full_page_sky_background.dart';
 import '../../../pengguna/beranda/widgets/header_sky_illustration.dart';
 import '../../../pmik_admin/beranda/beranda_pmik_page.dart';
@@ -204,53 +205,12 @@ class _PermainanAdminPageState extends State<PermainanAdminPage>
 
     final soal = _soalList[index];
 
-    final konfirmasi = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: _cardBg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Hapus Soal?',
-          style: GoogleFonts.lato(
-            fontWeight: FontWeight.bold,
-            color: _textBlack,
-          ),
-        ),
-        content: Text(
-          'Apakah Anda yakin ingin menghapus Soal #${soal.id} dari Bank Soal?\n\nTindakan ini tidak dapat dibatalkan.',
-          style: GoogleFonts.lato(
-            fontSize: 14,
-            color: _textGrey,
-            height: 1.45,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              'Batal',
-              style: GoogleFonts.lato(
-                color: _textGrey,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEF4444),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: Text(
-              'Hapus',
-              style: GoogleFonts.lato(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+    final konfirmasi = await PediaConfirmDialog.show(
+      context,
+      title: 'Hapus Soal',
+      message: 'Apakah Anda yakin ingin menghapus Soal #${soal.id} dari Bank Soal?',
+      cancelText: 'Batal',
+      confirmText: 'Hapus',
     );
 
     if (konfirmasi != true || !mounted) return;
@@ -275,20 +235,13 @@ class _PermainanAdminPageState extends State<PermainanAdminPage>
       builder: (ctx) => AlertDialog(
         backgroundColor: _cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            const Icon(Icons.warning_amber_rounded, color: Color(0xFFF59E0B), size: 28),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Tidak Dapat Dihapus',
-                style: GoogleFonts.lato(
-                  fontWeight: FontWeight.bold,
-                  color: _textBlack,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          'Tidak Dapat Dihapus',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.lato(
+            fontWeight: FontWeight.bold,
+            color: _textBlack,
+          ),
         ),
         content: Text(
           'Bank soal tidak dapat dikurangi lagi karena jumlah soal saat ini adalah 10.\n\nSatu sesi kuis anak di role User membutuhkan tepat 10 soal unik. Silakan tambahkan soal baru terlebih dahulu sebelum menghapus soal ini.',
