@@ -9,7 +9,6 @@ import '../../../models/child_model.dart';
 import '../../../models/doctor_model.dart';
 import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
-import '../profil_anak/tambah_anak_page.dart';
 import 'pembayaran_konsultasi_page.dart';
 
 /// Halaman "Booking Konsultasi Dokter" PediaGrow.
@@ -67,6 +66,18 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
     _upcomingDates = List.generate(14, (i) {
       return DateTime(now.year, now.month, now.day).add(Duration(days: i));
     });
+
+    // Validasi: jika belum ada anak terdaftar, tolak dan kembalikan ke profil dokter
+    if (ChildService().children.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).pop();
+        PediaBanner.showError(
+          context,
+          message: 'Silahkan isi profil anak terlebih dahulu!',
+        );
+      });
+    }
 
     _refreshSlots();
 
@@ -207,8 +218,6 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
       ),
     );
   }
-
-
 
   void _showSnackbar(String msg) {
     PediaBanner.showError(context, message: msg);
@@ -376,43 +385,13 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '1. Pilih Anak',
-              style: GoogleFonts.lato(
-                fontSize: 15.5,
-                fontWeight: FontWeight.bold,
-                color: isDark ? const Color(0xFFE9EDEF) : _kTextDark,
-              ),
-            ),
-            InkWell(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const TambahAnakPage()),
-                );
-              },
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.add_circle_outline,
-                    size: 16.0,
-                    color: _kPrimaryBlue,
-                  ),
-                  const SizedBox(width: 4.0),
-                  Text(
-                    'Tambah Anak',
-                    style: GoogleFonts.lato(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? const Color(0xFF60A5FA) : _kPrimaryBlue,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        Text(
+          '1. Pilih Anak',
+          style: GoogleFonts.lato(
+            fontSize: 15.5,
+            fontWeight: FontWeight.bold,
+            color: isDark ? const Color(0xFFE9EDEF) : _kTextDark,
+          ),
         ),
         const SizedBox(height: 10.0),
 
@@ -432,7 +411,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Belum ada profil anak terdaftar. Klik "Tambah Anak" untuk mendaftarkan anak Anda.',
+                    'Belum ada profil anak terdaftar. Silakan lengkapi profil anak di menu Profil terlebih dahulu.',
                     style: GoogleFonts.lato(
                       fontSize: 12.5,
                       color: isDark ? const Color(0xFF8696A0) : _kTextMuted,

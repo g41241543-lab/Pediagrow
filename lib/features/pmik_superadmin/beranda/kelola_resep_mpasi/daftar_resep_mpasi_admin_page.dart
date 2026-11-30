@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 
 
+import '../../../../core/services/local_push_service.dart';
 import '../../../../core/services/resep_mpasi_service.dart';
 
 import '../../../../core/services/storage_service.dart';
@@ -316,20 +317,21 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
       final targetId = resep.id;
 
       if (targetId != null && targetId.isNotEmpty) {
-
         await _service.deleteResep(targetId, judul: resep.judul);
-
       } else {
-
         setState(() {
-
           _recipes.removeWhere((r) => r.judul == resep.judul);
-
         });
-
       }
 
-
+      final staff = StaffAuthService().currentStaff;
+      final role =
+          staff?.isSuperAdmin == true ? PushRole.superadmin : PushRole.pmik;
+      LocalPushService().show(
+        title: 'Berhasil Menghapus Resep MPASI',
+        body: 'Resep MPASI "${resep.judul}" telah dihapus dari sistem.',
+        targetRole: role,
+      );
 
       await _loadRecipes();
 

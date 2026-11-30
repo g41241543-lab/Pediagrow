@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/services/booking_service.dart';
 import '../../../core/services/doctor_service.dart';
 import '../../../core/services/konsultasi_service.dart';
+import '../../../core/services/local_push_service.dart';
 import '../../../core/services/resume_medis_service.dart';
 import '../../../core/services/staff_auth_service.dart';
 import '../../../models/booking_consultation_model.dart';
@@ -280,6 +281,12 @@ class _BuatResumeMedisDokterPageState extends State<BuatResumeMedisDokterPage> {
       );
 
       final newId = await ResumeMedisService().saveOrUpdateResumeMedis(resume);
+
+      LocalPushService().show(
+        title: 'Resume Medis Disimpan',
+        body: 'Resume medis ananda "${resume.childName}" berhasil disimpan.',
+        targetRole: PushRole.dokter,
+      );
 
       // Tandai booking sebagai selesai agar hilang dari antrean aktif dokter & pengguna
       final currentChild = widget.child;

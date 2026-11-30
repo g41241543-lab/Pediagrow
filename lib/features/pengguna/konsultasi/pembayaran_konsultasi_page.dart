@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/services/booking_service.dart';
 import '../../../core/services/google_calendar_service.dart';
+import '../../../core/services/local_push_service.dart';
 import '../../../core/services/user_service.dart';
 import '../../../models/booking_consultation_model.dart';
 import '../../../models/child_model.dart';
@@ -15,6 +16,7 @@ import '../../../models/pending_order_model.dart';
 import '../../../pages/pembayaran_page.dart';
 import '../../../services/midtrans_service.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
+import '../../../shared/widgets/pedia_confirm_dialog.dart';
 import 'daftar_dokter_page.dart';
 import 'status_booking_page.dart';
 
@@ -681,12 +683,12 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
         _confirmCancelPayment(context);
       },
       child: Scaffold(
-        backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
+        backgroundColor: isDark
+            ? const Color(0xFF0B1014)
+            : const Color(0xFFF8FAFC),
         appBar: AppBar(
-          backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
-          surfaceTintColor: Colors.transparent,
+          backgroundColor: isDark ? const Color(0xFF1A2228) : Colors.white,
           elevation: 0,
-          scrolledUnderElevation: 0,
           leading: IconButton(
             icon: Icon(
               Icons.arrow_back_rounded,
@@ -702,6 +704,13 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
               fontSize: 17,
               fontWeight: FontWeight.bold,
               color: isDark ? Colors.white : _colorTextBlack,
+            ),
+          ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(
+              color: isDark ? const Color(0xFF2C363D) : _colorBorder,
+              height: 1,
             ),
           ),
         ),
@@ -758,7 +767,6 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
     _pollingTimer?.cancel();
 
     final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
 
     await BookingService().markOrderExpiredOrFailed(
       orderId,
@@ -766,18 +774,16 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
       transactionStatus: 'cancel',
     );
 
-    if (!mounted) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          'Pesanan konsultasi berhasil dibatalkan.',
-          style: GoogleFonts.lato(fontSize: 13),
-        ),
-        backgroundColor: const Color(0xFF1E293B),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
+    final currentUserId = UserService().currentUser.id;
+    LocalPushService().show(
+      title: 'Pesanan Dibatalkan',
+      body:
+          'Pesanan konsultasi bersama ${widget.doctor.name} berhasil dibatalkan.',
+      targetRole: PushRole.pengguna,
+      targetUserId: currentUserId.isNotEmpty ? currentUserId : null,
     );
+
+    if (!mounted) return;
 
     if (widget.existingPendingOrder != null && navigator.canPop()) {
       navigator.pop();
@@ -788,99 +794,16 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
 
   void _showCancelOrderDialog() {
     if (_activeOrderId == null || _isPaid || _isExpired) return;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Color(0xFFFEE2E2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.warning_amber_rounded,
-                color: Color(0xFFEF4444),
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Batalkan Pesanan?',
-                style: GoogleFonts.lato(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : _colorTextBlack,
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'Apakah Anda yakin ingin membatalkan pesanan konsultasi bersama ${widget.doctor.name} (${widget.selectedTimeSlot})?\n\nPesanan yang dibatalkan akan dihapus dari daftar jadwal pending.',
-          style: GoogleFonts.lato(
-            fontSize: 13.5,
-            height: 1.45,
-            color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
-          ),
-        ),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
-                  ),
-                  child: Text(
-                    'Kembali',
-                    style: GoogleFonts.lato(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF64748B),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () async {
-                    Navigator.of(ctx).pop();
-                    await _cancelActiveOrder();
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEF4444),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: Text(
-                    'Ya, Batalkan',
-                    style: GoogleFonts.lato(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+    PediaConfirmDialog.show(
+      context,
+      title: 'Batalkan Pesanan',
+      message: 'Apakah Anda yakin ingin membatalkan pesanan konsultasi ini?',
+      cancelText: 'Batal',
+      confirmText: 'Batalkan',
+      onConfirm: () async {
+        await _cancelActiveOrder();
+      },
     );
   }
 
@@ -1022,41 +945,16 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
     }
 
     // Belum membuat transaksi Midtrans
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Batalkan Pembayaran?',
-          style: GoogleFonts.lato(fontWeight: FontWeight.bold),
-        ),
-        content: Text(
-          'Jadwal konsultasi belum tersimpan. Jika keluar sekarang, pemesanan sesi ini tidak akan dicatat.',
-          style: GoogleFonts.lato(fontSize: 13.5),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(
-              'Lanjutkan Pembayaran',
-              style: GoogleFonts.lato(fontWeight: FontWeight.bold),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              Navigator.of(context).pop();
-            },
-            child: Text(
-              'Batalkan',
-              style: GoogleFonts.lato(
-                color: const Color(0xFFEF4444),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
+    PediaConfirmDialog.show(
+      context,
+      title: 'Batalkan Pembayaran',
+      message:
+          'Jadwal konsultasi belum tersimpan. Apakah Anda yakin ingin membatalkan?',
+      cancelText: 'Batal',
+      confirmText: 'Batalkan',
+      onConfirm: () {
+        Navigator.of(context).pop();
+      },
     );
   }
 

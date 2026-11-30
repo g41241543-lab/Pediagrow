@@ -6,6 +6,7 @@ import '../../../models/doctor_model.dart';
 import '../../../core/services/child_service.dart';
 import '../../../core/services/doctor_service.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
+import '../../../shared/widgets/pedia_banner.dart';
 import 'booking_konsultasi_page.dart';
 
 /// Halaman Profil Dokter Anak pada fitur Konsultasi PediaGrow.
@@ -18,6 +19,14 @@ class ProfilDokterPage extends StatelessWidget {
   const ProfilDokterPage({super.key, required this.doctor, this.child});
 
   void _onBookingDokterPressed(BuildContext context, DoctorModel targetDoctor) {
+    if (ChildService().children.isEmpty) {
+      PediaBanner.showError(
+        context,
+        message: 'Silahkan isi profil anak terlebih dahulu!',
+      );
+      return;
+    }
+
     Navigator.of(context).push(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>

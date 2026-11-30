@@ -7,9 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 
 import '../../../core/services/doctor_service.dart';
-
 import '../../../core/services/jadwal_dokter_service.dart';
-
+import '../../../core/services/local_push_service.dart';
 import '../../../core/services/staff_auth_service.dart';
 
 import '../../../shared/widgets/illustration_forest_footer.dart';
@@ -226,6 +225,8 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
   Future<void> _saveJadwal() async {
     setState(() => _isLoading = true);
 
+    final docDisplayName = _targetDoctorName ?? widget.doctorName ?? 'Dokter';
+
     if (widget.isDraftMode) {
       _savedDraftJadwal = List<JadwalPraktikModel>.from(_currentJadwal);
       widget.onDraftSaved?.call(
@@ -234,6 +235,11 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
       );
       if (mounted) {
         setState(() => _isLoading = false);
+        LocalPushService().show(
+          title: 'Jadwal Praktik Disimpan',
+          body: 'Jadwal praktik dokter berhasil disimpan sementara untuk dokter baru.',
+          targetRole: PushRole.superadmin,
+        );
         PediaBanner.showSuccess(
           context,
           message: 'Jadwal praktik berhasil disimpan sementara untuk dokter baru!',
@@ -244,34 +250,32 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
     final role = widget.isSuperadmin ? 'superadmin' : 'dokter';
 
-
-
     await _jadwalService.simpanSemuaJadwalDokter(
-
       dokterId: _targetDoctorId,
-
       jadwalList: _currentJadwal,
-
       rolePelaku: role,
-
     );
 
-
-
     if (mounted) {
-
       setState(() => _isLoading = false);
-
+      if (widget.isSuperadmin) {
+        LocalPushService().show(
+          title: 'Jadwal Dokter Diperbarui',
+          body: 'Jadwal praktik $docDisplayName berhasil diperbarui dan disinkronkan.',
+          targetRole: PushRole.superadmin,
+        );
+      } else {
+        LocalPushService().show(
+          title: 'Jadwal Praktik Disimpan',
+          body: 'Jadwal praktik mingguan Anda berhasil diperbarui dan disinkronkan.',
+          targetRole: PushRole.dokter,
+        );
+      }
       PediaBanner.showSuccess(
-
         context,
-
         message: 'Jadwal praktik berhasil disimpan dan disinkronkan ke menu konsultasi!',
-
       );
-
     }
-
   }
 
 
@@ -320,7 +324,7 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
             ? const Color(0xFF0B1014)
 
-            : const Color(0xFFF8FAFC),
+            : Colors.white,
 
         appBar: AppBar(
 
@@ -589,7 +593,7 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
         IllustrationForestFooter(
           fit: BoxFit.fitWidth,
           backgroundBlendColor:
-              _isDark ? const Color(0xFF0B1014) : const Color(0xFFF8FAFC),
+              _isDark ? const Color(0xFF0B1014) : Colors.white,
         ),
 
       ],
@@ -1878,7 +1882,7 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
                         fit: BoxFit.fitWidth,
                         backgroundBlendColor: _isDark
                             ? const Color(0xFF0B1014)
-                            : const Color(0xFFF8FAFC),
+                            : Colors.white,
                       ),
                     ],
                   ),
@@ -2573,6 +2577,11 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
                       Navigator.of(ctx).pop();
                     }
                     if (!mounted) return;
+                    LocalPushService().show(
+                      title: 'Cuti Dokter Ditambahkan',
+                      body: 'Cuti dokter berhasil ditambahkan ke draf.',
+                      targetRole: PushRole.superadmin,
+                    );
                     PediaBanner.showSuccess(
                       context,
                       message: 'Cuti dokter berhasil ditambahkan ke draf!',
@@ -2581,76 +2590,60 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
                   }
 
                   final affectedCount = await _jadwalService.tambahCuti(
-
                     cuti: newCuti,
-
                   );
 
                   if (ctx.mounted) {
-
                     Navigator.of(ctx).pop();
-
                   }
 
                   if (!mounted) return;
 
-                  if (affectedCount > 0) {
-
-                    PediaBanner.showSuccess(
-
-                      context,
-
-                      message:
-
-                          'Cuti disimpan. $affectedCount pasien terdampak telah dibatalkan & diberitahu.',
-
+                  final docDisplayName =
+                      _targetDoctorName ?? widget.doctorName ?? 'Dokter';
+                  if (widget.isSuperadmin) {
+                    LocalPushService().show(
+                      title: 'Cuti Dokter Ditambahkan',
+                      body:
+                          'Jadwal cuti untuk $docDisplayName berhasil ditambahkan.',
+                      targetRole: PushRole.superadmin,
                     );
-
                   } else {
-
-                    PediaBanner.showSuccess(
-
-                      context,
-
-                      message: 'Cuti dokter berhasil ditambahkan!',
-
+                    LocalPushService().show(
+                      title: 'Cuti Dokter Ditambahkan',
+                      body: 'Jadwal cuti dokter berhasil ditambahkan.',
+                      targetRole: PushRole.dokter,
                     );
-
                   }
 
+                  if (affectedCount > 0) {
+                    PediaBanner.showSuccess(
+                      context,
+                      message:
+                          'Cuti disimpan. $affectedCount pasien terdampak telah dibatalkan & diberitahu.',
+                    );
+                  } else {
+                    PediaBanner.showSuccess(
+                      context,
+                      message: 'Cuti dokter berhasil ditambahkan!',
+                    );
+                  }
                 },
-
                 child: Text(
-
                   'Simpan Cuti',
-
                   style: GoogleFonts.lato(
-
                     fontWeight: FontWeight.bold,
-
                     color: Colors.white,
-
                     fontSize: 14,
-
                   ),
-
                 ),
-
               ),
-
             ],
-
           );
-
         },
-
       ),
-
     );
-
   }
-
-
 
   void _confirmHapusCuti(CutiDokterModel cuti) async {
     final confirmed = await PediaConfirmDialog.show(
@@ -2663,6 +2656,8 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
     if (confirmed != true || !mounted) return;
 
+    final docDisplayName = _targetDoctorName ?? widget.doctorName ?? 'Dokter';
+
     if (widget.isDraftMode) {
       setState(() {
         _draftCuti = _draftCuti.where((c) => c.id != cuti.id).toList();
@@ -2672,6 +2667,11 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
         List<CutiDokterModel>.from(_draftCuti),
       );
       if (mounted) {
+        LocalPushService().show(
+          title: 'Cuti Dokter Dihapus',
+          body: 'Cuti dokter dihapus dari draf.',
+          targetRole: PushRole.superadmin,
+        );
         PediaBanner.showSuccess(
           context,
           message: 'Cuti dokter dihapus dari draf.',
@@ -2683,6 +2683,19 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
     await _jadwalService.hapusCuti(cuti.id);
 
     if (mounted) {
+      if (widget.isSuperadmin) {
+        LocalPushService().show(
+          title: 'Cuti Dokter Dihapus',
+          body: 'Jadwal cuti untuk $docDisplayName berhasil dihapus.',
+          targetRole: PushRole.superadmin,
+        );
+      } else {
+        LocalPushService().show(
+          title: 'Cuti Dokter Dihapus',
+          body: 'Jadwal cuti dokter berhasil dihapus.',
+          targetRole: PushRole.dokter,
+        );
+      }
       PediaBanner.showSuccess(
         context,
         message: 'Cuti dokter dihapus.',
