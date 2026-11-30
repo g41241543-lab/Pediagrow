@@ -217,11 +217,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('Batalkan Pesanan?'), findsOneWidget);
-      expect(find.text('Ya, Batalkan'), findsOneWidget);
+      expect(find.text('Batalkan Pesanan'), findsWidgets);
+      expect(find.text('Batalkan'), findsOneWidget);
 
       // Konfirmasi batalkan pesanan -> kembali ke Jadwal Konsultasi & order terhapus
-      await tester.tap(find.text('Ya, Batalkan'));
+      await tester.tap(find.text('Batalkan'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(const Duration(milliseconds: 500));

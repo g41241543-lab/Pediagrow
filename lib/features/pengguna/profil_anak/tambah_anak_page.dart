@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/services/child_service.dart';
+import '../../../core/services/local_push_service.dart';
 import '../../../core/services/satusehat_service.dart';
 import '../../../core/utils/kk_nik_validator.dart';
 import '../../../core/services/storage_service.dart';
@@ -995,6 +996,14 @@ class _TambahAnakPageState extends State<TambahAnakPage> {
         await UserService().updateNoKk(cleanNoKk);
         await ChildService().syncFamilyNoKk(cleanNoKk);
       }
+
+      final currentUserId = UserService().currentUser.id;
+      LocalPushService().show(
+        title: 'Berhasil Menambahkan Data Anak',
+        body: 'Data ananda "${newChild.name}" berhasil ditambahkan.',
+        targetRole: PushRole.pengguna,
+        targetUserId: currentUserId.isNotEmpty ? currentUserId : null,
+      );
 
       if (!mounted) return;
 

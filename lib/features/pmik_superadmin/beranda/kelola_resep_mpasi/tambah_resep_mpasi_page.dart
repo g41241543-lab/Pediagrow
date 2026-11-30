@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/services/local_push_service.dart';
 import '../../../../core/services/resep_mpasi_service.dart';
 import '../../../../core/services/storage_service.dart';
 import '../../../../core/services/staff_auth_service.dart';
@@ -311,6 +312,16 @@ class _TambahResepMpasiPageState extends State<TambahResepMpasiPage> {
         caraMembuat: caraMembuatList,
       );
       await _service.insertResep(resepBaru);
+
+      final staff = StaffAuthService().currentStaff;
+      final role =
+          staff?.isSuperAdmin == true ? PushRole.superadmin : PushRole.pmik;
+      LocalPushService().show(
+        title: 'Berhasil Menambahkan Resep MPASI',
+        body: 'Resep MPASI "${resepBaru.judul}" berhasil ditambahkan.',
+        targetRole: role,
+      );
+
       if (!mounted) return;
       setState(() => _isSaving = false);
       Navigator.of(context).pop(true);
