@@ -1,26 +1,47 @@
+import 'dart:convert';
 import 'dart:io';
-import 'package:firebase_storage/firebase_storage.dart';
 
-/// Service helper to upload an article image to Firebase Storage and obtain the public URL.
-/// Usage:
-///   final url = await ArticleImageUploader.upload(file);
-/// The returned URL can be stored in the `imageUrl` field of `ArtikelModel`.
+import 'storage_service.dart';
+
+/// Service helper untuk memproses gambar artikel agar bisa disimpan di Cloud Firestore
+/// dan ditampilkan lintas perangkat (Pengguna, Dokter, PMIK, Superadmin)
+/// menggunakan Base64 Data URI tanpa memerlukan Firebase Storage.
 class ArticleImageUploader {
-  /// Uploads the given [file] to the `artikel_gambar/` folder in Firebase Storage.
-  /// The file name is prefixed with the current timestamp to avoid collisions.
-  /// Returns the download URL which can be saved directly to Firestore.
+  /// Batas maksimal ukuran file mentah untuk gambar artikel (450 KB).
+  /// Setelah di-encode ke Base64 (~600 KB), dokumen Firestore tetap aman
+  /// di bawah batas maksimal 1 MiB per dokumen.
+  static const int maxArticleImageBytes = 450 * 1024;
+
+  /// Mengonversi [file] gambar lokal menjadi Base64 Data URI untuk disimpan
+  /// pada field `imageUrl` di [ArtikelModel] / Cloud Firestore.
   static Future<String> upload(File file) async {
-    // Generate a unique path: artikel_gambar/<timestamp>_<originalName>
-    final String fileName = '${DateTime.now().millisecondsSinceEpoch}_${file.uri.pathSegments.last}';
-    final Reference storageRef = FirebaseStorage.instance.ref().child('artikel_gambar').child(fileName);
+    if (!await file.exists()) {
+      throw StateError('File gambar tidak ditemukan.');
+    }
 
-    // Upload the file.
-    final UploadTask uploadTask = storageRef.putFile(file);
-    // Await completion (throws if fails).
-    await uploadTask.whenComplete(() => null);
+    // Gunakan StorageService terlebih dahulu jika ukuran <= 150 KB.
+    final persisted = await StorageService.toPersistableString(file.path);
+    if (persisted.isNotEmpty) {
+      return persisted;
+    }
 
-    // Get the public download URL.
-    final String downloadUrl = await storageRef.getDownloadURL();
-    return downloadUrl;
+    // Jika melebihi 150 KB namun masih dalam batas aman dokumen Firestore (<= 450 KB),
+    // encode langsung agar gambar artikel dari galeri/kamera tetap tersimpan.
+    final bytes = await file.readAsBytes();
+    if (bytes.length > maxArticleImageBytes) {
+      final sizeKb = (bytes.length / 1024).round();
+      throw StateError(
+        'Ukuran gambar terlalu besar ($sizeKb KB). Maksimal 450 KB agar dapat disimpan.',
+      );
+    }
+
+    final lower = file.path.toLowerCase();
+    String mime = 'image/jpeg';
+    if (lower.endsWith('.png')) {
+      mime = 'image/png';
+    } else if (lower.endsWith('.webp')) {
+      mime = 'image/webp';
+    }
+    return 'data:$mime;base64,${base64Encode(bytes)}';
   }
 }

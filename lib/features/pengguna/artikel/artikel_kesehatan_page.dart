@@ -150,6 +150,7 @@ class _ArtikelKesehatanPageState extends State<ArtikelKesehatanPage>
 
 
     _searchController.addListener(_onSearchChanged);
+    _artikelService.articlesNotifier.addListener(_onArticlesUpdated);
 
     _loadArticles();
 
@@ -166,6 +167,7 @@ class _ArtikelKesehatanPageState extends State<ArtikelKesehatanPage>
   void dispose() {
 
     _searchController.removeListener(_onSearchChanged);
+    _artikelService.articlesNotifier.removeListener(_onArticlesUpdated);
 
     _searchController.dispose();
 
@@ -216,6 +218,18 @@ class _ArtikelKesehatanPageState extends State<ArtikelKesehatanPage>
   }
 
 
+
+  /// Sinkronisasi real-time ketika PMIK / Superadmin menambah atau mengubah artikel
+  void _onArticlesUpdated() {
+    if (!mounted) return;
+    setState(() {
+      if (_searchQuery.isEmpty) {
+        _displayedArticles = _artikelService.currentArticles;
+      } else {
+        _displayedArticles = _artikelService.filterArticles(_searchQuery);
+      }
+    });
+  }
 
   /// Filter pencarian live real-time saat pengguna mengetik
 

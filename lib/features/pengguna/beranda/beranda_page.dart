@@ -1465,9 +1465,6 @@ class _BerandaPageState extends State<BerandaPage> {
   /// Kartu item artikel kesehatan dalam carousel
   Widget _buildArticleCard(BuildContext context, ArtikelModel artikel) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final hasImage =
-        artikel.displayImage != null && artikel.displayImage!.isNotEmpty;
-    final isAsset = artikel.isAssetImage;
     final categoryText = artikel.subKategori.isNotEmpty
         ? artikel.subKategori.first
         : artikel.kategori;
@@ -1512,21 +1509,14 @@ class _BerandaPageState extends State<BerandaPage> {
                 child: SizedBox(
                   width: double.infinity,
                   height: 102,
-                  child: hasImage
-                      ? (isAsset
-                            ? Image.asset(
-                                artikel.displayImage!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    _buildFallbackArticleImage(),
-                              )
-                            : Image.network(
-                                artikel.displayImage!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    _buildFallbackArticleImage(),
-                              ))
-                      : _buildFallbackArticleImage(),
+                  child: StorageService.buildImageWidget(
+                    artikel.displayImage,
+                    width: 220,
+                    height: 102,
+                    fit: BoxFit.cover,
+                    placeholder: _buildFallbackArticleImage(),
+                    errorWidget: _buildFallbackArticleImage(),
+                  ),
                 ),
               ),
 

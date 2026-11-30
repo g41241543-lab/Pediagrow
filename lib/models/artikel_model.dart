@@ -146,8 +146,8 @@ class ArtikelModel {
           ? sub.map((e) => e.toString()).toList()
           : <String>[],
       tanggal: (d['tanggal'] as String?) ?? '',
-      assetImagePath: text(d['assetImagePath']),
-      imageUrl: text(d['imageUrl']),
+      assetImagePath: text(d['assetImagePath'] ?? d['asset_image_path']),
+      imageUrl: text(d['imageUrl'] ?? d['image_url'] ?? d['gambar_url']),
       penulis: text(d['penulis']) ?? 'Pego',
       deskripsi: ringkasan,
       pengertian: text(d['pengertian']) ?? ringkasan,

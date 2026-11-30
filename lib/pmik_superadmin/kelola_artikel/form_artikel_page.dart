@@ -415,28 +415,15 @@ Referensi: Kemenkes RI, 2022''';
           rawImage.startsWith('https://');
       final isBase64 = rawImage.startsWith('data:image/');
 
-      // Jika gambar adalah file lokal baru (dari kamera/galeri), upload ke
-      // Firebase Storage agar gambar bisa diakses oleh semua pengguna.
+      // Jika gambar adalah file lokal baru (dari kamera/galeri), konversi ke
+      // Base64 Data URI melalui ArticleImageUploader agar gambar dapat disimpan
+      // di Firestore dan tampil di semua perangkat pengguna.
       // Jika sudah berupa URL remote, Base64, atau aset bawaan, pertahankan.
       String resolvedImage;
-      if (isAsset) {
-        resolvedImage = rawImage;
-      } else if (isRemoteUrl || isBase64) {
+      if (isAsset || isRemoteUrl || isBase64) {
         resolvedImage = rawImage;
       } else {
-        // File lokal → upload ke Firebase Storage
-        final file = File(rawImage);
-        if (await file.exists()) {
-          try {
-            resolvedImage = await ArticleImageUploader.upload(file);
-          } catch (e) {
-            debugPrint('[FormArtikel] Firebase Storage upload gagal: $e');
-            // Fallback: coba simpan sebagai Base64 jika upload gagal
-            resolvedImage = await StorageService.toPersistableString(rawImage);
-          }
-        } else {
-          resolvedImage = rawImage;
-        }
+        resolvedImage = await ArticleImageUploader.upload(File(rawImage));
       }
 
       if (widget.isEditMode) {
@@ -444,7 +431,7 @@ Referensi: Kemenkes RI, 2022''';
         // KONDISI 1: MODE UBAH / EDIT ARTIKEL
         // ==========================================
         // Mempertahankan ID artikel yang sedang diedit agar hanya dokumen tersebut yang diperbarui
-        final updatedArtikel = widget.artikel!.copyWith(
+        final updatedArtikel = ArtikelModel(
           id: widget.artikel!.id,
           judul: judul,
           penulis: penulis,
@@ -456,6 +443,7 @@ Referensi: Kemenkes RI, 2022''';
           isiLengkap: isi,
           assetImagePath: isAsset ? resolvedImage : null,
           imageUrl: isAsset ? null : resolvedImage,
+          createdAt: widget.artikel!.createdAt,
         );
 
         // Eksekusi update melalui ArtikelService terpusat
