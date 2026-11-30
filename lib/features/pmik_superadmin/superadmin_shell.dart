@@ -30,12 +30,14 @@ class SuperadminShell extends StatefulWidget {
 
 class _SuperadminShellState extends State<SuperadminShell> {
   late int _currentIndex;
+  late final Set<int> _visitedTabs;
   bool _assetsPrecached = false;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _visitedTabs = {_currentIndex};
   }
 
   @override
@@ -92,7 +94,17 @@ class _SuperadminShellState extends State<SuperadminShell> {
       return;
     }
 
-    setState(() => _currentIndex = index);
+    setState(() {
+      _currentIndex = index;
+      _visitedTabs.add(index);
+    });
+  }
+
+  Widget _buildLazyTab(int index, Widget page) {
+    return TickerMode(
+      enabled: _currentIndex == index,
+      child: _visitedTabs.contains(index) ? page : const SizedBox.shrink(),
+    );
   }
 
   // ── Build ───────────────────────────────────────────────────────────────────
@@ -104,30 +116,21 @@ class _SuperadminShellState extends State<SuperadminShell> {
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (_currentIndex != 0) {
-          setState(() => _currentIndex = 0);
+          setState(() {
+            _currentIndex = 0;
+            _visitedTabs.add(0);
+          });
         }
       },
       child: Scaffold(
-        // IndexedStack mempertahankan state tiap tab — TickerMode menjeda animasi tab tidak aktif
+        // IndexedStack mempertahankan state tiap tab yang sudah dibuka — TickerMode menjeda animasi tab tidak aktif
         body: IndexedStack(
           index: _currentIndex,
           children: [
-            TickerMode(
-              enabled: _currentIndex == 0,
-              child: const BerandaSuperadminPage(inShell: true),
-            ),
-            TickerMode(
-              enabled: _currentIndex == 1,
-              child: const KonsultasiSuperadminPage(inShell: true),
-            ),
-            TickerMode(
-              enabled: _currentIndex == 2,
-              child: const DaftarRiwayatKonsultasiAdminPage(inShell: true),
-            ),
-            TickerMode(
-              enabled: _currentIndex == 3,
-              child: const ProfilSuperadminPage(inShell: true),
-            ),
+            _buildLazyTab(0, const BerandaSuperadminPage(inShell: true)),
+            _buildLazyTab(1, const KonsultasiSuperadminPage(inShell: true)),
+            _buildLazyTab(2, const DaftarRiwayatKonsultasiAdminPage(inShell: true)),
+            _buildLazyTab(3, const ProfilSuperadminPage(inShell: true)),
           ],
         ),
         bottomNavigationBar: PediaBottomNavBar(

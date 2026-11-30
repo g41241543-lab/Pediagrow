@@ -25,12 +25,14 @@ class PenggunaShell extends StatefulWidget {
 
 class _PenggunaShellState extends State<PenggunaShell> {
   late int _currentIndex;
+  late final Set<int> _visitedTabs;
   bool _assetsPrecached = false;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _visitedTabs = {_currentIndex};
   }
 
   @override
@@ -59,7 +61,17 @@ class _PenggunaShellState extends State<PenggunaShell> {
 
   void _onNavTap(int index) {
     if (index == _currentIndex) return;
-    setState(() => _currentIndex = index);
+    setState(() {
+      _currentIndex = index;
+      _visitedTabs.add(index);
+    });
+  }
+
+  Widget _buildLazyTab(int index, Widget page) {
+    return TickerMode(
+      enabled: _currentIndex == index,
+      child: _visitedTabs.contains(index) ? page : const SizedBox.shrink(),
+    );
   }
 
   @override
@@ -72,31 +84,22 @@ class _PenggunaShellState extends State<PenggunaShell> {
         if (didPop) return;
         if (_currentIndex != 0) {
           // Beralih ke Beranda (tab 0) seketika dalam 1 frame
-          setState(() => _currentIndex = 0);
+          setState(() {
+            _currentIndex = 0;
+            _visitedTabs.add(0);
+          });
         }
       },
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
-        // IndexedStack mempertahankan state tiap tab — TickerMode menjeda animasi tab tidak aktif
+        // IndexedStack mempertahankan state tiap tab yang sudah dibuka — TickerMode menjeda animasi tab tidak aktif
         body: IndexedStack(
           index: _currentIndex,
           children: [
-            TickerMode(
-              enabled: _currentIndex == 0,
-              child: const BerandaPage(inShell: true),
-            ),
-            TickerMode(
-              enabled: _currentIndex == 1,
-              child: const DaftarDokterPage(inShell: true),
-            ),
-            TickerMode(
-              enabled: _currentIndex == 2,
-              child: const DaftarRiwayatPage(inShell: true),
-            ),
-            TickerMode(
-              enabled: _currentIndex == 3,
-              child: const MenuProfilPage(inShell: true),
-            ),
+            _buildLazyTab(0, const BerandaPage(inShell: true)),
+            _buildLazyTab(1, const DaftarDokterPage(inShell: true)),
+            _buildLazyTab(2, const DaftarRiwayatPage(inShell: true)),
+            _buildLazyTab(3, const MenuProfilPage(inShell: true)),
           ],
         ),
         bottomNavigationBar: PediaBottomNavBar(

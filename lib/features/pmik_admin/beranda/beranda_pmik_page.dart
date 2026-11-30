@@ -74,11 +74,10 @@ class _BerandaPmikPageState extends State<BerandaPmikPage> {
   Future<void> _loadLatestArticles() async {
     setState(() => _isLoadingArticles = true);
     try {
-      final all = await ArtikelService().getAllArticles();
-      final sorted = ArtikelService.sortLatest(all);
+      final latest = await ArtikelService().getLatestArticles(limit: 6);
       if (!mounted) return;
       setState(() {
-        _latestArticles = sorted.take(6).toList();
+        _latestArticles = latest;
         _isLoadingArticles = false;
       });
     } catch (_) {

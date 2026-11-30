@@ -42,14 +42,19 @@ void main() async {
   // ── Fase 2: Background init setelah UI sudah tampil ───────────────────────
   // ensureSuperadminSeeded hanya perlu berjalan sekali setelah setup awal.
   // Jalankan di background agar tidak memblokir startup.
-  StaffAuthService().ensureSuperadminSeeded();
+  StaffAuthService().ensureSuperadminSeeded().catchError((Object e) {
+    debugPrint('[main] ensureSuperadminSeeded error: $e');
+  });
 
   // Service notifikasi (hanya baca local storage) — tidak perlu blocking.
   Future.wait([
     LocalPushService().init(),
     NotificationService().init(),
     SuperadminNotificationService().init(),
-  ]);
+  ]).catchError((Object e) {
+    debugPrint('[main] background notification init error: $e');
+    return <void>[];
+  });
 }
 
 

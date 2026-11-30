@@ -101,11 +101,10 @@ class _BerandaPageState extends State<BerandaPage> {
   Future<void> _loadLatestArticles() async {
     setState(() => _isLoadingArticles = true);
     try {
-      final all = await ArtikelService().getAllArticles();
-      final sorted = ArtikelService.sortLatest(all);
+      final latest = await ArtikelService().getLatestArticles(limit: 8);
       if (!mounted) return;
       setState(() {
-        _latestArticles = sorted.take(8).toList();
+        _latestArticles = latest;
         _isLoadingArticles = false;
       });
     } catch (_) {

@@ -76,13 +76,16 @@ class ArtikelService {
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subscription;
   Completer<void>? _ready;
+  bool _isFullListening = false;
 
   // ---------------------------------------------------------------------------
   // LISTENER & SEED
   // ---------------------------------------------------------------------------
 
   /// Memastikan listener aktif dan data pertama sudah diterima.
-  Future<void> _ensureListening() {
+  /// Jika [limit] diisi dan listener penuh belum aktif, hanya berlangganan
+  /// [limit] dokumen terbaru agar halaman Beranda tidak mengunduh seluruh koleksi.
+  Future<void> _ensureListening({int? limit}) {
     if (_col == null) {
       if (_articlesNotifier.value.isEmpty) {
         _articlesNotifier.value = List.of(ArtikelModel.seedArticles);
@@ -91,9 +94,14 @@ class ArtikelService {
     }
 
     final existing = _ready;
-    if (existing != null) {
+    if (existing != null && (_isFullListening || limit != null)) {
       return existing.isCompleted ? Future.value() : existing.future;
     }
+
+    // Upgrade dari listener terbatas ke listener penuh saat daftar lengkap dibuka.
+    _subscription?.cancel();
+    _subscription = null;
+    _isFullListening = limit == null;
 
     final completer = Completer<void>();
     _ready = completer;
@@ -111,7 +119,11 @@ class ArtikelService {
 
         await _seedIfEmpty();
 
-        _subscription = col.snapshots().listen(
+        final Query<Map<String, dynamic>> query = limit != null
+            ? col.orderBy('createdAt', descending: true).limit(limit)
+            : col;
+
+        _subscription = query.snapshots().listen(
           (snap) {
             // Dokumen yang timestamp-nya belum terisi dianggap paling baru.
             final now = DateTime.now();
@@ -134,6 +146,7 @@ class ArtikelService {
             _subscription?.cancel();
             _subscription = null;
             _ready = null;
+            _isFullListening = false;
           },
         );
       } catch (e) {
@@ -193,6 +206,12 @@ class ArtikelService {
   // ---------------------------------------------------------------------------
   // PUBLIC API
   // ---------------------------------------------------------------------------
+
+  /// Memuat hanya [limit] artikel terbaru (ideal untuk halaman Beranda).
+  Future<List<ArtikelModel>> getLatestArticles({int limit = 8}) async {
+    await _ensureListening(limit: limit);
+    return sortLatest(_articlesNotifier.value).take(limit).toList();
+  }
 
   /// Memuat seluruh artikel (opsional difilter judul).
   /// Tanda tangan fungsi sama dengan versi SQLite sebelumnya.
@@ -318,5 +337,6 @@ class ArtikelService {
     await _subscription?.cancel();
     _subscription = null;
     _ready = null;
+    _isFullListening = false;
   }
 }
