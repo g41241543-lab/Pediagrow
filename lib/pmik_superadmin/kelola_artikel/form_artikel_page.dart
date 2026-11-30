@@ -1,11 +1,12 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/services/article_image_uploader.dart';
 import '../../../core/services/artikel_service.dart';
-import '../../../core/services/firebase_storage_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/staff_auth_service.dart';
 import '../../../models/artikel_model.dart';
@@ -410,9 +411,33 @@ Referensi: Kemenkes RI, 2022''';
           (widget.artikel?.displayImage ??
               'assets/images/artikel_stunting.jpg');
       final isAsset = rawImage.startsWith('assets/');
-      final resolvedImage = isAsset
-          ? rawImage
-          : await StorageService.toPersistableString(rawImage);
+      final isRemoteUrl = rawImage.startsWith('http://') ||
+          rawImage.startsWith('https://');
+      final isBase64 = rawImage.startsWith('data:image/');
+
+      // Jika gambar adalah file lokal baru (dari kamera/galeri), upload ke
+      // Firebase Storage agar gambar bisa diakses oleh semua pengguna.
+      // Jika sudah berupa URL remote, Base64, atau aset bawaan, pertahankan.
+      String resolvedImage;
+      if (isAsset) {
+        resolvedImage = rawImage;
+      } else if (isRemoteUrl || isBase64) {
+        resolvedImage = rawImage;
+      } else {
+        // File lokal → upload ke Firebase Storage
+        final file = File(rawImage);
+        if (await file.exists()) {
+          try {
+            resolvedImage = await ArticleImageUploader.upload(file);
+          } catch (e) {
+            debugPrint('[FormArtikel] Firebase Storage upload gagal: $e');
+            // Fallback: coba simpan sebagai Base64 jika upload gagal
+            resolvedImage = await StorageService.toPersistableString(rawImage);
+          }
+        } else {
+          resolvedImage = rawImage;
+        }
+      }
 
       if (widget.isEditMode) {
         // ==========================================
