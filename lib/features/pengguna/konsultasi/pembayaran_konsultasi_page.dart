@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,11 +7,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/services/booking_service.dart';
 import '../../../core/services/google_calendar_service.dart';
-import '../../../core/services/local_push_service.dart';
 import '../../../core/services/user_service.dart';
 import '../../../models/booking_consultation_model.dart';
 import '../../../models/child_model.dart';
 import '../../../models/doctor_model.dart';
+import '../../../models/pending_order_model.dart';
 import '../../../pages/pembayaran_page.dart';
 import '../../../services/midtrans_service.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
@@ -21,10 +20,10 @@ import 'status_booking_page.dart';
 
 /// Halaman Pembayaran Konsultasi Dokter (POV Pengguna).
 ///
-/// Pengguna melihat rincian biaya, memilih metode pembayaran (Virtual Account atau QRIS),
-/// melihat nomor tagihan / QR, serta petunjuk pembayaran (m-Banking, ATM, Internet Banking).
-/// Setelah pembayaran dikonfirmasi/diverifikasi, jadwal konsultasi resmi tersimpan dan
-/// muncul alert dialog sukses dengan opsi opsional menyambungkan ke Google Kalender.
+/// Pengguna melihat batas waktu pembayaran, ringkasan konsultasi, dan rincian biaya,
+/// lalu membayar melalui Midtrans Snap. Jika transaksi Midtrans sudah dibuat dan belum
+/// dibayar sebelum batas waktu berakhir, transaksi akan tersimpan sebagai status Pending
+/// di tab Jadwal Konsultasi dan dapat dilanjutkan kembali dari halaman ini.
 class PembayaranKonsultasiPage extends StatefulWidget {
   final DoctorModel doctor;
   final ChildModel child;
@@ -32,6 +31,7 @@ class PembayaranKonsultasiPage extends StatefulWidget {
   final String selectedTimeSlot;
   final DateTime startDateTime;
   final DateTime endDateTime;
+  final PendingOrderModel? existingPendingOrder;
 
   const PembayaranKonsultasiPage({
     super.key,
@@ -41,6 +41,7 @@ class PembayaranKonsultasiPage extends StatefulWidget {
     required this.selectedTimeSlot,
     required this.startDateTime,
     required this.endDateTime,
+    this.existingPendingOrder,
   });
 
   @override
@@ -48,69 +49,20 @@ class PembayaranKonsultasiPage extends StatefulWidget {
       _PembayaranKonsultasiPageState();
 }
 
-enum MetodePembayaran { va, qris }
-
 class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
   static const Color _colorPrimaryBlue = Color(0xFF3985E7);
   static const Color _colorTextBlack = Color(0xFF1A2228);
   static const Color _colorLabelGrey = Color(0xFF667781);
   static const Color _colorBorder = Color(0xFFE9EDEF);
 
-  MetodePembayaran _selectedMethod = MetodePembayaran.va;
-  String _selectedBank = 'BCA';
-
-  // Bank Virtual Account options
-  final List<Map<String, String>> _bankList = [
-    {
-      'code': 'BNI',
-      'name': 'BANK BNI',
-      'vaNumber': '9880 0812 3456 7893',
-      'assetLogo': 'assets/images/banks/bni.png',
-    },
-    {
-      'code': 'BRI',
-      'name': 'BANK BRI',
-      'vaNumber': '1280 0812 3456 7892',
-      'assetLogo': 'assets/images/banks/bri.png',
-    },
-    {
-      'code': 'BTN',
-      'name': 'BANK BTN',
-      'vaNumber': '0027 0812 3456 7894',
-      'assetLogo': 'assets/images/banks/btn.png',
-    },
-    {
-      'code': 'Lainnya',
-      'name': 'BANK LAINNYA',
-      'vaNumber': '8008 0812 3456 7896',
-      'assetLogo': '',
-    },
-    {
-      'code': 'Mandiri',
-      'name': 'BANK MANDIRI',
-      'vaNumber': '8902 2026 8812 3456',
-      'assetLogo': 'assets/images/banks/mandiri.png',
-    },
-    {
-      'code': 'BCA',
-      'name': 'VA BCA',
-      'vaNumber': '8808 0812 3456 7891',
-      'assetLogo': 'assets/images/banks/bca.png',
-    },
-    {
-      'code': 'Maybank',
-      'name': 'VA MAYBANK',
-      'vaNumber': '9888 0812 3456 7895',
-      'assetLogo': 'assets/images/banks/maybank.png',
-    },
-  ];
-
   // Timer countdown 15 menit
   Timer? _countdownTimer;
-  int _remainingSeconds = 15 * 60; // 15 menit
+  late DateTime _expiresAt;
+  int _remainingSeconds = 15 * 60;
 
   bool _isProcessing = false;
   bool _isPaid = false;
+  bool _isExpired = false;
 
   // Integrasi Midtrans
   String? _activeOrderId;
@@ -123,21 +75,81 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
   @override
   void initState() {
     super.initState();
-    _startCountdown();
+
+    final existing = widget.existingPendingOrder;
+    if (existing != null) {
+      _activeOrderId = existing.orderId;
+      _lastRedirectUrl = existing.redirectUrl.isNotEmpty
+          ? existing.redirectUrl
+          : null;
+      _paymentStatus = existing.transactionStatus.isNotEmpty
+          ? existing.transactionStatus
+          : 'pending';
+      _expiresAt = existing.expiresAt;
+      _remainingSeconds = existing.remainingSeconds;
+      _isExpired = existing.isExpired;
+    } else {
+      _expiresAt = DateTime.now().add(const Duration(minutes: 15));
+      _remainingSeconds = 15 * 60;
+    }
+
+    if (!_isExpired && _remainingSeconds > 0) {
+      _startCountdown();
+      if (_activeOrderId != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _checkPaymentStatus(_activeOrderId!, isManual: false);
+          _startPollingPaymentStatus(_activeOrderId!);
+        });
+      }
+    } else {
+      _remainingSeconds = 0;
+      _isExpired = true;
+      if (_activeOrderId != null) {
+        BookingService().markOrderExpiredOrFailed(
+          _activeOrderId!,
+          status: 'expired',
+          transactionStatus: 'expire',
+        );
+      }
+    }
   }
 
   void _startCountdown() {
+    _countdownTimer?.cancel();
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_remainingSeconds > 0) {
+      final secs = _expiresAt.difference(DateTime.now()).inSeconds;
+      if (secs > 0) {
         if (mounted) {
           setState(() {
-            _remainingSeconds--;
+            _remainingSeconds = secs;
           });
         }
       } else {
         timer.cancel();
+        _handlePaymentDeadlineExpired();
       }
     });
+  }
+
+  Future<void> _handlePaymentDeadlineExpired() async {
+    if (_isPaid || _isExpired) return;
+    _pollingTimer?.cancel();
+
+    if (mounted) {
+      setState(() {
+        _remainingSeconds = 0;
+        _isExpired = true;
+      });
+    }
+
+    if (_activeOrderId != null) {
+      await BookingService().markOrderExpiredOrFailed(
+        _activeOrderId!,
+        status: 'expired',
+        transactionStatus: 'expire',
+      );
+    }
   }
 
   @override
@@ -148,17 +160,10 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
   }
 
   String _formatTimer(int seconds) {
-    final m = (seconds ~/ 60).toString().padLeft(2, '0');
-    final s = (seconds % 60).toString().padLeft(2, '0');
+    final safe = seconds < 0 ? 0 : seconds;
+    final m = (safe ~/ 60).toString().padLeft(2, '0');
+    final s = (safe % 60).toString().padLeft(2, '0');
     return '$m:$s';
-  }
-
-  String get _currentVaNumber {
-    final bank = _bankList.firstWhere(
-      (b) => b['code'] == _selectedBank,
-      orElse: () => _bankList.first,
-    );
-    return bank['vaNumber']!;
   }
 
   void _copyToClipboard(String text, String label) {
@@ -176,9 +181,43 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
     );
   }
 
+  String _resolveUserId() {
+    final user = UserService().currentUser;
+    if (user.id.isNotEmpty) return user.id;
+    if (widget.child.ownerId.isNotEmpty) return widget.child.ownerId;
+    return 'unknown-user';
+  }
+
+  PendingOrderModel _buildCurrentPendingOrder({
+    required String orderId,
+    required String redirectUrl,
+    String status = 'pending',
+    String transactionStatus = 'pending',
+  }) {
+    final amount = widget.doctor.effectiveFee > 0
+        ? widget.doctor.effectiveFee
+        : 35000;
+    return PendingOrderModel(
+      orderId: orderId,
+      userId: _resolveUserId(),
+      amount: amount,
+      status: status,
+      transactionStatus: transactionStatus,
+      redirectUrl: redirectUrl,
+      doctor: widget.doctor,
+      child: widget.child,
+      scheduledDate: widget.selectedDate,
+      scheduledTimeSlot: widget.selectedTimeSlot,
+      scheduledStartDateTime: widget.startDateTime,
+      scheduledEndDateTime: widget.endDateTime,
+      createdAt: widget.existingPendingOrder?.createdAt ?? DateTime.now(),
+      expiresAt: _expiresAt,
+    );
+  }
+
   /// Memulai proses pembayaran via Midtrans Snap
   Future<void> _handlePayment() async {
-    if (_isProcessing || _isPaid) return;
+    if (_isProcessing || _isPaid || _isExpired) return;
 
     // Jika transaksi sudah pernah dibuat dan belum dibayar, buka kembali WebView Snap
     if (_activeOrderId != null && _lastRedirectUrl != null) {
@@ -190,7 +229,8 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
       _isProcessing = true;
     });
 
-    final orderId = 'ORDER-${DateTime.now().millisecondsSinceEpoch}';
+    final orderId =
+        _activeOrderId ?? 'ORDER-${DateTime.now().millisecondsSinceEpoch}';
     final amount = widget.doctor.effectiveFee > 0
         ? widget.doctor.effectiveFee
         : 35000;
@@ -202,35 +242,8 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
     final customerEmail = user.email.trim().isNotEmpty
         ? user.email.trim()
         : 'pengguna@pediagrow.id';
-    final userId = user.id.isNotEmpty
-        ? user.id
-        : (widget.child.ownerId.isNotEmpty
-              ? widget.child.ownerId
-              : 'unknown-user');
 
-    // Simpan order awal ke Firestore dengan status pending
-    try {
-      await FirebaseFirestore.instance.collection('orders').doc(orderId).set({
-        'orderId': orderId,
-        'userId': userId,
-        'amount': amount,
-        'status': 'pending',
-        'transactionStatus': 'pending',
-        'serviceName': 'Konsultasi Dokter Spesialis Anak',
-        'doctorName': widget.doctor.name,
-        'doctorId': widget.doctor.id,
-        'childName': widget.child.name,
-        'childId': widget.child.id,
-        'scheduledDate': widget.selectedDate.toIso8601String(),
-        'scheduledTimeSlot': widget.selectedTimeSlot,
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-    } catch (e) {
-      debugPrint('[Firestore Orders] Gagal mencatat order pending: $e');
-    }
-
-    // Panggil backend Midtrans untuk membuat transaksi
+    // Panggil backend Midtrans untuk membuat transaksi Snap
     try {
       final redirectUrl = await MidtransService().buatTransaksi(
         orderId: orderId,
@@ -238,6 +251,19 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
         customerName: customerName,
         customerEmail: customerEmail,
       );
+
+      if (!mounted) return;
+
+      final deadline = DateTime.now().add(const Duration(minutes: 15));
+      _expiresAt = deadline;
+      _remainingSeconds = 15 * 60;
+      _startCountdown();
+
+      final pendingOrder = _buildCurrentPendingOrder(
+        orderId: orderId,
+        redirectUrl: redirectUrl,
+      );
+      await BookingService().upsertPendingOrder(pendingOrder);
 
       if (!mounted) return;
 
@@ -283,13 +309,15 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
       ),
     );
 
-    if (!mounted) return;
+    if (!mounted || _isExpired || _isPaid) return;
 
     // 1. Cek status pembayaran segera setelah pengguna kembali dari WebView
     await _checkPaymentStatus(orderId, isManual: false);
 
     // 2. Mulai polling otomatis tiap 4 detik (maks 5 menit)
-    _startPollingPaymentStatus(orderId);
+    if (mounted && !_isPaid && !_isExpired) {
+      _startPollingPaymentStatus(orderId);
+    }
   }
 
   /// Polling otomatis ke backend tiap 4 detik sampai settlement/capture atau expire/cancel/deny
@@ -300,7 +328,7 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
     _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
       _pollCount++;
       // Maks 75 kali x 4 detik = 300 detik (5 menit)
-      if (_pollCount > 75 || _isPaid || !mounted) {
+      if (_pollCount > 75 || _isPaid || _isExpired || !mounted) {
         timer.cancel();
         return;
       }
@@ -314,7 +342,7 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
     String orderId, {
     bool isManual = false,
   }) async {
-    if (_isCheckingStatus || _isPaid) return;
+    if (_isCheckingStatus || _isPaid || _isExpired) return;
 
     if (mounted) {
       setState(() {
@@ -335,6 +363,7 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
       if (MidtransService.isPaid(status)) {
         // Pembayaran terkonfirmasi berhasil
         _pollingTimer?.cancel();
+        _countdownTimer?.cancel();
         await _onPaymentSuccess(orderId, status);
       } else if (MidtransService.isFailed(status)) {
         // Pembayaran gagal atau kadaluarsa
@@ -388,83 +417,22 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
       _isPaid = true;
     });
 
-    final amount = widget.doctor.effectiveFee > 0
-        ? widget.doctor.effectiveFee
-        : 35000;
-    final user = UserService().currentUser;
-    final userId = user.id.isNotEmpty
-        ? user.id
-        : (widget.child.ownerId.isNotEmpty
-              ? widget.child.ownerId
-              : 'unknown-user');
-
-    // 1. Simpan update ke Firestore orders dengan status 'paid' dan paidAt serverTimestamp
-    try {
-      await FirebaseFirestore.instance.collection('orders').doc(orderId).set({
-        'orderId': orderId,
-        'userId': userId,
-        'amount': amount,
-        'status': 'paid',
-        'transactionStatus': transStatus,
-        'serviceName': 'Konsultasi Dokter Spesialis Anak',
-        'doctorName': widget.doctor.name,
-        'doctorId': widget.doctor.id,
-        'childName': widget.child.name,
-        'childId': widget.child.id,
-        'scheduledDate': widget.selectedDate.toIso8601String(),
-        'scheduledTimeSlot': widget.selectedTimeSlot,
-        'paidAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (e) {
-      debugPrint('[Firestore Orders] Gagal simpan order paid: $e');
-    }
-
-    // 2. Generate link Google Kalender & buat booking resmi
-    final calUrl = BookingService().generateGoogleCalendarUrl(
-      doctor: widget.doctor,
-      child: widget.child,
-      startTime: widget.startDateTime,
-      endTime: widget.endDateTime,
+    final pendingOrder = _buildCurrentPendingOrder(
+      orderId: orderId,
+      redirectUrl: _lastRedirectUrl ?? '',
+      status: 'paid',
+      transactionStatus: transStatus,
     );
 
-    final newBooking = BookingConsultationModel(
-      id: 'booking-${DateTime.now().millisecondsSinceEpoch}',
-      userId: widget.child.ownerId.isNotEmpty
-          ? widget.child.ownerId
-          : (user.id.isNotEmpty ? user.id : null),
-      doctor: widget.doctor,
-      child: widget.child,
-      scheduledDate: widget.selectedDate,
-      scheduledTimeSlot: widget.selectedTimeSlot,
-      scheduledStartDateTime: widget.startDateTime,
-      scheduledEndDateTime: widget.endDateTime,
-      googleCalendarUrl: calUrl,
-      status: 'Terjadwal',
-      createdAt: DateTime.now(),
+    final newBooking = await BookingService().finalizePaidOrder(
+      order: pendingOrder,
+      transStatus: transStatus,
+      triggerNotifications: true,
     );
-
-    // 3. Tampilkan notifikasi pembayaran berhasil (notifikasi pertama yang muncul)
-    LocalPushService().show(
-      title: 'Pembayaran Berhasil',
-      body:
-          'Pembayaran terverifikasi. Jadwal konsultasi anak ${widget.child.name} bersama ${widget.doctor.name} telah berhasil dijadwalkan.',
-      targetRole: PushRole.pengguna,
-    );
-
-    // Jeda singkat agar notifikasi pembayaran terproses terlebih dahulu
-    await Future.delayed(const Duration(milliseconds: 300));
-
-    // 4. Simpan booking ke BookingService (kemudian diikuti dengan notifikasi booking berhasil)
-    try {
-      await BookingService().addBooking(newBooking);
-    } catch (e) {
-      debugPrint('[Pembayaran] Catatan simpan booking: $e');
-    }
 
     if (!mounted) return;
 
-    // 5. Tampilkan Alert Dialog Sukses
+    // Tampilkan Alert Dialog Sukses
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -474,21 +442,20 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
 
   /// Menangani kegagalan pembayaran (expire / cancel / deny)
   Future<void> _onPaymentFailed(String orderId, String transStatus) async {
-    try {
-      await FirebaseFirestore.instance.collection('orders').doc(orderId).set({
-        'status': 'failed',
-        'transactionStatus': transStatus,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (e) {
-      debugPrint('[Firestore Orders] Gagal update order failed: $e');
-    }
+    await BookingService().markOrderExpiredOrFailed(
+      orderId,
+      status: 'failed',
+      transactionStatus: transStatus,
+    );
 
     if (mounted) {
+      setState(() {
+        _isExpired = true;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Transaksi $transStatus. Silakan lakukan pembayaran ulang.',
+            'Transaksi $transStatus. Silakan lakukan pemesanan ulang.',
             style: GoogleFonts.lato(fontSize: 13),
           ),
           backgroundColor: const Color(0xFFDC2626),
@@ -499,7 +466,7 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
     }
   }
 
-  // ─── DIALOG PEMBAYARAN & BOOKING BERHASIL (SESUAI LAMPIRAN) ────────────────
+  // ─── DIALOG PEMBAYARAN & BOOKING BERHASIL ──────────────────────────────────
   Widget _buildSuccessDialog(
     BuildContext ctx,
     BookingConsultationModel booking,
@@ -679,8 +646,7 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
                   ),
                 ),
                 onPressed: () {
-                  Navigator.of(ctx).pop(); // Tutup dialog
-                  // Navigasi ke StatusBookingPage / Jadwal Konsultasi
+                  Navigator.of(ctx).pop();
                   Navigator.of(context).pushReplacement(
                     MaterialPageRoute(
                       builder: (_) => StatusBookingPage(booking: booking),
@@ -708,9 +674,10 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return PopScope(
-      canPop: !_isProcessing,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        if (_isProcessing) return;
         _confirmCancelPayment(context);
       },
       child: Scaffold(
@@ -725,7 +692,9 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
               Icons.arrow_back_rounded,
               color: isDark ? Colors.white : _colorTextBlack,
             ),
-            onPressed: () => _confirmCancelPayment(context),
+            onPressed: _isProcessing
+                ? null
+                : () => _confirmCancelPayment(context),
           ),
           title: Text(
             'Pembayaran Konsultasi',
@@ -752,44 +721,25 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
               _buildTimerBanner(isDark),
               const SizedBox(height: 14),
 
-              // Banner Status Transaksi Midtrans
+              // 2. Banner Status Transaksi Midtrans (muncul saat transaksi aktif / pending)
               if (_activeOrderId != null && !_isPaid) ...[
                 _buildMidtransOrderBanner(isDark),
                 const SizedBox(height: 14),
               ],
 
-              // 2. Card Ringkasan Konsultasi
+              // 3. Card Ringkasan Konsultasi
               _buildConsultationSummaryCard(isDark),
               const SizedBox(height: 14),
 
-              // 3. Card Rincian Biaya
+              // 4. Card Rincian Biaya
               _buildPaymentDetailCard(isDark),
-              const SizedBox(height: 18),
 
-              // 4. Pilih Metode Pembayaran (Tab VA / QRIS)
-              Text(
-                'Pilih Metode Pembayaran',
-                style: GoogleFonts.lato(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
-                ),
-              ),
-              const SizedBox(height: 10),
-              _buildPaymentMethodTabs(isDark),
-              const SizedBox(height: 14),
-
-              // 5. Isi Metode (Tampilan VA atau QRIS)
-              if (_selectedMethod == MetodePembayaran.va)
-                _buildVirtualAccountSection(isDark)
-              else
-                _buildQrisSection(isDark),
-
-              const SizedBox(height: 20),
-
-              // 6. Petunjuk / Cara Pembayaran
-              _buildPaymentInstructionsAccordion(isDark),
-              const SizedBox(height: 32),
+              // 5. Tombol Batalkan Pesanan untuk transaksi Pending
+              if (_activeOrderId != null && !_isPaid && !_isExpired) ...[
+                const SizedBox(height: 16),
+                _buildCancelOrderButton(isDark),
+              ],
+              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -798,17 +748,287 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
     );
   }
 
+  void _navigateToJadwalKonsultasiTab() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => const DaftarDokterPage(initialTabIndex: 1),
+      ),
+      (route) => false,
+    );
+  }
+
+  Future<void> _cancelActiveOrder() async {
+    final orderId = _activeOrderId;
+    if (orderId == null) return;
+
+    _countdownTimer?.cancel();
+    _pollingTimer?.cancel();
+
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    await BookingService().markOrderExpiredOrFailed(
+      orderId,
+      status: 'cancelled',
+      transactionStatus: 'cancel',
+    );
+
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Pesanan konsultasi berhasil dibatalkan.',
+          style: GoogleFonts.lato(fontSize: 13),
+        ),
+        backgroundColor: const Color(0xFF1E293B),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+
+    if (widget.existingPendingOrder != null && navigator.canPop()) {
+      navigator.pop();
+    } else {
+      _navigateToJadwalKonsultasiTab();
+    }
+  }
+
+  void _showCancelOrderDialog() {
+    if (_activeOrderId == null || _isPaid || _isExpired) return;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFEE2E2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.warning_amber_rounded,
+                color: Color(0xFFEF4444),
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Batalkan Pesanan?',
+                style: GoogleFonts.lato(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : _colorTextBlack,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Apakah Anda yakin ingin membatalkan pesanan konsultasi bersama ${widget.doctor.name} (${widget.selectedTimeSlot})?\n\nPesanan yang dibatalkan akan dihapus dari daftar jadwal pending.',
+          style: GoogleFonts.lato(
+            fontSize: 13.5,
+            height: 1.45,
+            color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+          ),
+        ),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  ),
+                  child: Text(
+                    'Kembali',
+                    style: GoogleFonts.lato(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF64748B),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    Navigator.of(ctx).pop();
+                    await _cancelActiveOrder();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFEF4444),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    'Ya, Batalkan',
+                    style: GoogleFonts.lato(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCancelOrderButton(bool isDark) {
+    return Container(
+      width: double.infinity,
+      height: 48,
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1A2228) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFCA5A5),
+          width: 1.2,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x08000000),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: _showCancelOrderDialog,
+          hoverColor: isDark
+              ? const Color(0xFF7F1D1D).withValues(alpha: 0.25)
+              : const Color(0xFFFEF2F2),
+          splashColor: const Color(0xFFEF4444).withValues(alpha: 0.12),
+          highlightColor: const Color(0xFFEF4444).withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.cancel_outlined,
+                color: Color(0xFFEF4444),
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Batalkan Pesanan',
+                style: GoogleFonts.lato(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFFEF4444),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _confirmCancelPayment(BuildContext context) {
     if (_isPaid) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => const DaftarDokterPage(initialTabIndex: 1),
+      _navigateToJadwalKonsultasiTab();
+      return;
+    }
+
+    if (_isExpired) {
+      Navigator.of(context).pop();
+      return;
+    }
+
+    // Jika sudah ada transaksi Midtrans aktif (Pending)
+    if (_activeOrderId != null) {
+      if (widget.existingPendingOrder != null) {
+        // Dibuka dari tab Jadwal Konsultasi: langsung kembali ke daftar jadwal
+        Navigator.of(context).pop();
+        return;
+      }
+
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(
+            'Pembayaran Masih Pending',
+            style: GoogleFonts.lato(fontWeight: FontWeight.bold),
+          ),
+          content: Text(
+            'Jadwal konsultasi Anda disimpan dengan status Pending hingga batas waktu pembayaran berakhir. Anda dapat melanjutkannya dari menu Jadwal Konsultasi.',
+            style: GoogleFonts.lato(fontSize: 13.5, height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                await _cancelActiveOrder();
+              },
+              child: Text(
+                'Batalkan Pesanan',
+                style: GoogleFonts.lato(
+                  color: const Color(0xFFEF4444),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                _navigateToJadwalKonsultasiTab();
+              },
+              child: Text(
+                'Ke Jadwal Konsultasi',
+                style: GoogleFonts.lato(
+                  color: _colorPrimaryBlue,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _colorPrimaryBlue,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: Text(
+                'Lanjutkan Bayar',
+                style: GoogleFonts.lato(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
         ),
-        (route) => false,
       );
       return;
     }
 
+    // Belum membuat transaksi Midtrans
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -849,35 +1069,50 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
 
   // ─── 1. BANNER TIMER COUNTDOWN ─────────────────────────────────────────────
   Widget _buildTimerBanner(bool isDark) {
+    final bgColor = _isExpired
+        ? (isDark
+              ? const Color(0xFF7F1D1D).withValues(alpha: 0.25)
+              : const Color(0xFFFEF2F2))
+        : (isDark
+              ? const Color(0xFF1E3A8A).withValues(alpha: 0.18)
+              : const Color(0xFFEFF6FF));
+    final borderColor = _isExpired
+        ? (isDark
+              ? const Color(0xFFDC2626).withValues(alpha: 0.5)
+              : const Color(0xFFFECACA))
+        : (isDark
+              ? const Color(0xFF2563EB).withValues(alpha: 0.4)
+              : const Color(0xFFBFDBFE));
+    final accentColor = _isExpired
+        ? const Color(0xFFDC2626)
+        : (isDark ? const Color(0xFF93C5FD) : _colorPrimaryBlue);
+    final textColor = _isExpired
+        ? (isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B))
+        : (isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E40AF));
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF1E3A8A).withValues(alpha: 0.18)
-            : const Color(0xFFEFF6FF),
+        color: bgColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFF2563EB).withValues(alpha: 0.4)
-              : const Color(0xFFBFDBFE),
-        ),
+        border: Border.all(color: borderColor),
       ),
       child: Row(
         children: [
           Icon(
-            Icons.timer_outlined,
+            _isExpired ? Icons.timer_off_outlined : Icons.timer_outlined,
             size: 20,
-            color: isDark ? const Color(0xFF93C5FD) : _colorPrimaryBlue,
+            color: accentColor,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Selesaikan pembayaran dalam waktu',
+              _isExpired
+                  ? 'Batas waktu pembayaran telah berakhir'
+                  : 'Selesaikan pembayaran dalam waktu',
               style: GoogleFonts.lato(
                 fontSize: 12.5,
-                color: isDark
-                    ? const Color(0xFF93C5FD)
-                    : const Color(0xFF1E40AF),
+                color: textColor,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -885,7 +1120,9 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF2563EB) : _colorPrimaryBlue,
+              color: _isExpired
+                  ? const Color(0xFFDC2626)
+                  : (isDark ? const Color(0xFF2563EB) : _colorPrimaryBlue),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -971,12 +1208,17 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
                 'Pasien Anak',
                 style: GoogleFonts.lato(fontSize: 12, color: _colorLabelGrey),
               ),
-              Text(
-                widget.child.name,
-                style: GoogleFonts.lato(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  widget.child.name,
+                  textAlign: TextAlign.end,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.lato(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+                  ),
                 ),
               ),
             ],
@@ -989,12 +1231,17 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
                 'Jadwal Konsultasi',
                 style: GoogleFonts.lato(fontSize: 12, color: _colorLabelGrey),
               ),
-              Text(
-                '${widget.selectedDate.day}/${widget.selectedDate.month}/${widget.selectedDate.year} • ${widget.selectedTimeSlot}',
-                style: GoogleFonts.lato(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '${widget.selectedDate.day}/${widget.selectedDate.month}/${widget.selectedDate.year} • ${widget.selectedTimeSlot}',
+                  textAlign: TextAlign.end,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.lato(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+                  ),
                 ),
               ),
             ],
@@ -1030,10 +1277,14 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Jasa Konsultasi Dokter (30 Menit)',
-                style: GoogleFonts.lato(fontSize: 12.5, color: _colorLabelGrey),
+              Expanded(
+                child: Text(
+                  'Jasa Konsultasi Dokter (30 Menit)',
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.lato(fontSize: 12.5, color: _colorLabelGrey),
+                ),
               ),
+              const SizedBox(width: 8),
               Text(
                 widget.doctor.consultationFeeFormatted,
                 style: GoogleFonts.lato(
@@ -1048,10 +1299,14 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Biaya Layanan Aplikasi',
-                style: GoogleFonts.lato(fontSize: 12.5, color: _colorLabelGrey),
+              Expanded(
+                child: Text(
+                  'Biaya Layanan Aplikasi',
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.lato(fontSize: 12.5, color: _colorLabelGrey),
+                ),
               ),
+              const SizedBox(width: 8),
               Text(
                 'Gratis',
                 style: GoogleFonts.lato(
@@ -1071,15 +1326,20 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Total Pembayaran',
-                style: GoogleFonts.lato(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+              Expanded(
+                child: Text(
+                  'Total Pembayaran',
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.lato(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     widget.doctor.consultationFeeFormatted,
@@ -1116,602 +1376,18 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
     );
   }
 
-  // ─── 4. TAB METODE PEMBAYARAN ──────────────────────────────────────────────
-  Widget _buildPaymentMethodTabs(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A2228) : const Color(0xFFE2E8F0),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildMethodTabButton(
-              title: 'Virtual Account (VA)',
-              icon: Icons.account_balance_rounded,
-              isSelected: _selectedMethod == MetodePembayaran.va,
-              onTap: () =>
-                  setState(() => _selectedMethod = MetodePembayaran.va),
-              isDark: isDark,
-            ),
-          ),
-          Expanded(
-            child: _buildMethodTabButton(
-              title: 'QRIS (Instant)',
-              icon: Icons.qr_code_2_rounded,
-              isSelected: _selectedMethod == MetodePembayaran.qris,
-              onTap: () =>
-                  setState(() => _selectedMethod = MetodePembayaran.qris),
-              isDark: isDark,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMethodTabButton({
-    required String title,
-    required IconData icon,
-    required bool isSelected,
-    required VoidCallback onTap,
-    required bool isDark,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark ? const Color(0xFF242E35) : Colors.white)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: isSelected ? _colorPrimaryBlue : _colorLabelGrey,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              title,
-              style: GoogleFonts.lato(
-                fontSize: 12.5,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected
-                    ? (isDark ? Colors.white : _colorTextBlack)
-                    : _colorLabelGrey,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ─── 5A. BAGIAN VIRTUAL ACCOUNT ───────────────────────────────────────────
-  Widget _buildBankLogoWidget(Map<String, String> bank) {
-    final asset = bank['assetLogo'];
-    if (asset != null && asset.isNotEmpty) {
-      return Container(
-        width: 44,
-        height: 18,
-        alignment: Alignment.centerLeft,
-        child: Image.asset(
-          asset,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => Text(
-            bank['code']!,
-            style: GoogleFonts.lato(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: _colorPrimaryBlue,
-            ),
-          ),
-        ),
-      );
-    }
-    // Bank Lainnya: Icon gedung bank klasik warna biru
-    return Container(
-      width: 44,
-      height: 18,
-      alignment: Alignment.centerLeft,
-      child: const Icon(
-        Icons.account_balance_rounded,
-        size: 18,
-        color: Color(0xFF00529B),
-      ),
-    );
-  }
-
-  Widget _buildVirtualAccountSection(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A2228) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? const Color(0xFF2C363D) : _colorBorder,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Pilih Bank Virtual Account',
-            style: GoogleFonts.lato(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
-            ),
-          ),
-          const SizedBox(height: 10),
-          // Pilihan Bank dengan warna seleksi seragam
-          Column(
-            children: _bankList.map((bank) {
-              final isSelected = _selectedBank == bank['code'];
-              return InkWell(
-                onTap: () => setState(() => _selectedBank = bank['code']!),
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  margin: const EdgeInsets.symmetric(vertical: 3.5),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    // Warna seragam untuk semua bank saat dipilih
-                    color: isSelected
-                        ? (isDark
-                              ? const Color(0xFF1E3A8A).withValues(alpha: 0.22)
-                              : const Color(0xFFEFF6FF))
-                        : (isDark
-                              ? const Color(0xFF0B1014)
-                              : const Color(0xFFF8FAFC)),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      // Border seragam untuk semua bank saat dipilih
-                      color: isSelected
-                          ? _colorPrimaryBlue
-                          : (isDark ? const Color(0xFF2C363D) : _colorBorder),
-                      width: isSelected ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      // Logo Bank HD Compact
-                      _buildBankLogoWidget(bank),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          bank['name']!,
-                          style: GoogleFonts.lato(
-                            fontSize: 13.5,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.w600,
-                            color: isDark
-                                ? const Color(0xFFE9EDEF)
-                                : _colorTextBlack,
-                          ),
-                        ),
-                      ),
-                      if (isSelected)
-                        const Icon(
-                          Icons.check_circle_rounded,
-                          size: 20,
-                          color: _colorPrimaryBlue,
-                        )
-                      else
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 20,
-                          color: isDark
-                              ? const Color(0xFF8696A0)
-                              : const Color(0xFF94A3B8),
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 14),
-
-          // Box Tampilan Nomor VA & Tombol Salin
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0B1014) : const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0xFF2C363D)
-                    : const Color(0xFFCBD5E1),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Nomor Virtual Account ($_selectedBank)',
-                  style: GoogleFonts.lato(
-                    fontSize: 11.5,
-                    color: _colorLabelGrey,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      _currentVaNumber,
-                      style: GoogleFonts.lato(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.0,
-                        color: isDark ? Colors.white : _colorTextBlack,
-                      ),
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: () => _copyToClipboard(
-                        _currentVaNumber,
-                        'Nomor Virtual Account',
-                      ),
-                      icon: const Icon(Icons.copy_rounded, size: 14),
-                      label: Text(
-                        'Salin',
-                        style: GoogleFonts.lato(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _colorPrimaryBlue,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        minimumSize: Size.zero,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ─── 5B. BAGIAN QRIS ──────────────────────────────────────────────────────
-  Widget _buildQrisSection(bool isDark) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A2228) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? const Color(0xFF2C363D) : _colorBorder,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'QRIS',
-                  style: GoogleFonts.lato(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 1.0,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Pembayaran Cepat & Otomatis',
-                style: GoogleFonts.lato(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Pemberitahuan jika order Midtrans aktif
-          if (_activeOrderId != null && !_isPaid) ...[
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isDark ? const Color(0xFF334155) : const Color(0xFFBFDBFE),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.info_outline, size: 18, color: Color(0xFF2563EB)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'QRIS resmi dari Midtrans dapat diakses dengan menekan tombol "Buka Bayar" di bawah atau "Buka di Chrome".',
-                      style: GoogleFonts.lato(
-                        fontSize: 11.5,
-                        color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E40AF),
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-
-          // Simulasi Gambar QR Code QRIS
-          Container(
-            width: 200,
-            height: 200,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0D000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Image.asset(
-                  'assets/images/bayi_pediagrow_logo.png',
-                  width: 140,
-                  height: 140,
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.qr_code_2_rounded,
-                    size: 150,
-                    color: Color(0xFF1E293B),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.qr_code_scanner_rounded,
-                    size: 32,
-                    color: _colorPrimaryBlue,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // Tombol Unduh QR
-          OutlinedButton.icon(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'QR Code berhasil diunduh',
-                    style: GoogleFonts.lato(fontSize: 13),
-                  ),
-                  backgroundColor: const Color(0xFF1E293B),
-                  behavior: SnackBarBehavior.floating,
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            },
-            icon: const Icon(Icons.download_rounded, size: 16),
-            label: Text(
-              'Unduh QR Code',
-              style: GoogleFonts.lato(
-                fontSize: 12.5,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _colorPrimaryBlue,
-              side: const BorderSide(color: _colorPrimaryBlue, width: 1.2),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          Text(
-            'Scan QR menggunakan aplikasi e-Wallet atau m-Banking Anda',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.lato(fontSize: 12, color: _colorLabelGrey),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ─── 6. PETUNJUK PEMBAYARAN ACCORDION ─────────────────────────────────────
-  Widget _buildPaymentInstructionsAccordion(bool isDark) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A2228) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? const Color(0xFF2C363D) : _colorBorder,
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: ExpansionTile(
-          shape: const Border(),
-          collapsedShape: const Border(),
-          leading: const Icon(
-            Icons.info_outline_rounded,
-            color: _colorPrimaryBlue,
-            size: 20,
-          ),
-          title: Text(
-            'Petunjuk / Cara Pembayaran',
-            style: GoogleFonts.lato(
-              fontSize: 13.5,
-              fontWeight: FontWeight.bold,
-              color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
-            ),
-          ),
-          children: [
-            DefaultTabController(
-              length: 3,
-              child: Column(
-                children: [
-                  TabBar(
-                    indicatorColor: _colorPrimaryBlue,
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    labelColor: _colorPrimaryBlue,
-                    unselectedLabelColor: _colorLabelGrey,
-                    labelStyle: GoogleFonts.lato(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    tabs: const [
-                      Tab(text: 'm-Banking'),
-                      Tab(text: 'ATM'),
-                      Tab(text: 'Internet Banking'),
-                    ],
-                  ),
-                  SizedBox(
-                    height: 160,
-                    child: TabBarView(
-                      children: [
-                        _buildInstructionSteps([
-                          'Buka aplikasi m-Banking ($_selectedBank) di ponsel Anda.',
-                          'Pilih menu Transfer > Virtual Account.',
-                          'Masukkan nomor Virtual Account: $_currentVaNumber.',
-                          'Periksa detail tagihan: ${widget.doctor.consultationFeeFormatted}.',
-                          'Masukkan PIN m-Banking Anda untuk menyelesaikan pembayaran.',
-                        ], isDark),
-                        _buildInstructionSteps([
-                          'Masukkan kartu ATM dan PIN $_selectedBank Anda.',
-                          'Pilih menu Transaksi Lainnya > Pembayaran > Virtual Account.',
-                          'Ketik nomor Virtual Account: $_currentVaNumber.',
-                          'Pastikan nama dokter & total tagihan telah sesuai.',
-                          'Pilih Ya/Benar untuk menyelesaikan transaksi.',
-                        ], isDark),
-                        _buildInstructionSteps([
-                          'Login ke portal Internet Banking bank Anda.',
-                          'Pilih menu Pembayaran Tagihan > Pembayaran Virtual Account.',
-                          'Masukkan nomor VA: $_currentVaNumber.',
-                          'Verifikasi kode OTP/Token autentikasi Anda.',
-                          'Simpan bukti transfer sebagai konfirmasi pembayaran.',
-                        ], isDark),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInstructionSteps(List<String> steps, bool isDark) {
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      itemCount: steps.length,
-      itemBuilder: (context, index) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 18,
-                height: 18,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEFF6FF),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '${index + 1}',
-                  style: GoogleFonts.lato(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
-                    color: _colorPrimaryBlue,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  steps[index],
-                  style: GoogleFonts.lato(
-                    fontSize: 12,
-                    color: isDark ? const Color(0xFFD1D7DB) : _colorTextBlack,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   // ─── BANNER STATUS TRANSAKSI MIDTRANS ───────────────────────────────────────
   Widget _buildMidtransOrderBanner(bool isDark) {
     if (_activeOrderId == null || _isPaid) return const SizedBox.shrink();
 
     final isPending =
-        _paymentStatus.isEmpty || _paymentStatus.toLowerCase() == 'pending';
+        !_isExpired &&
+        (_paymentStatus.isEmpty || _paymentStatus.toLowerCase() == 'pending');
+    final badgeText = _isExpired
+        ? 'EXPIRED'
+        : (_paymentStatus.isNotEmpty
+              ? _paymentStatus.toUpperCase()
+              : 'PENDING');
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1777,9 +1453,7 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  _paymentStatus.isNotEmpty
-                      ? _paymentStatus.toUpperCase()
-                      : 'PENDING',
+                  badgeText,
                   style: GoogleFonts.lato(
                     fontSize: 10.5,
                     fontWeight: FontWeight.bold,
@@ -1794,18 +1468,22 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
           const SizedBox(height: 10),
           Row(
             children: [
-              SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(
-                  strokeWidth: 1.8,
-                  color: isDark ? const Color(0xFF38BDF8) : _colorPrimaryBlue,
+              if (!_isExpired) ...[
+                SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.8,
+                    color: isDark ? const Color(0xFF38BDF8) : _colorPrimaryBlue,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
+                const SizedBox(width: 8),
+              ],
               Expanded(
                 child: Text(
-                  'Sistem mengecek status otomatis tiap 4 detik (Snap / QRIS).',
+                  _isExpired
+                      ? 'Transaksi melewati batas waktu pembayaran. Silakan buat pemesanan baru.'
+                      : 'Sistem mengecek status otomatis tiap 4 detik (Snap / QRIS).',
                   style: GoogleFonts.lato(
                     fontSize: 11.5,
                     color: isDark
@@ -1816,88 +1494,106 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          // Tombol Salin Order ID, Salin Link, dan Buka di Browser
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              OutlinedButton.icon(
-                onPressed: () => _copyToClipboard(_activeOrderId!, 'Order ID'),
-                icon: const Icon(Icons.copy_rounded, size: 13),
-                label: Text(
-                  'Salin Order ID',
-                  style: GoogleFonts.lato(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: isDark ? Colors.white : const Color(0xFF166534),
-                  side: BorderSide(
-                    color: isDark ? const Color(0xFF475569) : const Color(0xFF86EFAC),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  minimumSize: Size.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-              if (_lastRedirectUrl != null) ...[
+          if (!_isExpired) ...[
+            const SizedBox(height: 10),
+            // Tombol Salin Order ID, Salin Link, dan Buka di Browser
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
                 OutlinedButton.icon(
                   onPressed: () =>
-                      _copyToClipboard(_lastRedirectUrl!, 'Link Pembayaran'),
-                  icon: const Icon(Icons.link_rounded, size: 14),
+                      _copyToClipboard(_activeOrderId!, 'Order ID'),
+                  icon: const Icon(Icons.copy_rounded, size: 13),
                   label: Text(
-                    'Salin Link Bayar',
+                    'Salin Order ID',
                     style: GoogleFonts.lato(
                       fontSize: 11.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: _colorPrimaryBlue,
-                    side: const BorderSide(color: Color(0xFF93C5FD)),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    foregroundColor: isDark
+                        ? Colors.white
+                        : const Color(0xFF166534),
+                    side: BorderSide(
+                      color: isDark
+                          ? const Color(0xFF475569)
+                          : const Color(0xFF86EFAC),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     minimumSize: Size.zero,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                 ),
-                ElevatedButton.icon(
-                  onPressed: () async {
-                    final uri = Uri.parse(_lastRedirectUrl!);
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri,
-                          mode: LaunchMode.externalApplication);
-                    }
-                  },
-                  icon: const Icon(Icons.open_in_browser_rounded, size: 14),
-                  label: Text(
-                    'Buka di Chrome',
-                    style: GoogleFonts.lato(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
+                if (_lastRedirectUrl != null) ...[
+                  OutlinedButton.icon(
+                    onPressed: () => _copyToClipboard(
+                      _lastRedirectUrl!,
+                      'Link Pembayaran',
+                    ),
+                    icon: const Icon(Icons.link_rounded, size: 14),
+                    label: Text(
+                      'Salin Link Bayar',
+                      style: GoogleFonts.lato(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _colorPrimaryBlue,
+                      side: const BorderSide(color: Color(0xFF93C5FD)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      minimumSize: Size.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _colorPrimaryBlue,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    minimumSize: Size.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                  ElevatedButton.icon(
+                    onPressed: () async {
+                      final uri = Uri.parse(_lastRedirectUrl!);
+                      if (await canLaunchUrl(uri)) {
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.open_in_browser_rounded, size: 14),
+                    label: Text(
+                      'Buka di Chrome',
+                      style: GoogleFonts.lato(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _colorPrimaryBlue,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      minimumSize: Size.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
-          ),
+            ),
+          ],
         ],
       ),
     );
@@ -1905,6 +1601,46 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
 
   // ─── BOTTOM ACTION BAR ─────────────────────────────────────────────────────
   Widget _buildBottomBar(bool isDark) {
+    if (_isExpired) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1A2228) : Colors.white,
+          border: Border(
+            top: BorderSide(
+              color: isDark ? const Color(0xFF2C363D) : _colorBorder,
+              width: 1,
+            ),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF64748B),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                'Kembali',
+                style: GoogleFonts.lato(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     if (_activeOrderId != null && !_isPaid) {
       return Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
@@ -1940,6 +1676,8 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
                           _lastRedirectUrl!,
                           _activeOrderId!,
                         );
+                      } else {
+                        _handlePayment();
                       }
                     },
                     icon: const Icon(Icons.open_in_new, size: 15),

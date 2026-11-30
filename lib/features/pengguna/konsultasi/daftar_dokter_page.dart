@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -6,9 +8,11 @@ import '../../../core/services/child_service.dart';
 import '../../../core/services/doctor_service.dart';
 import '../../../core/services/jadwal_dokter_service.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/services/user_service.dart';
 import '../../../models/booking_consultation_model.dart';
 import '../../../models/child_model.dart';
 import '../../../models/doctor_model.dart';
+import '../../../models/pending_order_model.dart';
 import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
 import '../../../shared/widgets/illustration_forest_footer.dart';
@@ -18,6 +22,7 @@ import '../beranda/beranda_page.dart';
 import '../beranda/notifikasi_page.dart';
 import 'chat_konsultasi_page.dart';
 import 'formulir_konsultasi_page.dart';
+import 'pembayaran_konsultasi_page.dart';
 import 'profil_dokter_page.dart';
 import 'status_booking_page.dart';
 
@@ -358,52 +363,25 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
                   children: [
                     const Text('Jadwal Konsultasi'),
                     const SizedBox(width: 6),
-                    ValueListenableBuilder<List<ChildModel>>(
-                      valueListenable: ChildService().childrenNotifier,
-                      builder: (context, userChildren, _) {
-                        return ValueListenableBuilder<
-                          List<BookingConsultationModel>
-                        >(
-                          valueListenable: BookingService().bookingsNotifier,
-                          builder: (context, allBookings, _) {
-                            final userChildIds = userChildren
-                                .map((c) => c.id)
-                                .toSet();
-                            final userChildNames = userChildren
-                                .map((c) => c.name.toLowerCase().trim())
-                                .toSet();
-
-                            final myBookings = allBookings.where((booking) {
-                          final isChildMatch =
-                              userChildIds.contains(booking.child.id) ||
-                              userChildNames.contains(
-                                booking.child.name.toLowerCase().trim(),
-                              );
-                          return isChildMatch &&
-                              !booking.isExpired &&
-                              !booking.isSelesai &&
-                              !booking.isDibatalkan;
-                        }).toList();
-
-                        // Deduplikasi aman untuk memastikan tidak ada kartu ganda
-                        final seen = <String>{};
-                        final uniqueBookings = <BookingConsultationModel>[];
-                        for (final b in myBookings) {
-                          final slotKey =
-                              '${b.child.name.toLowerCase().trim()}|${b.doctor.name.toLowerCase().trim()}|${b.scheduledDate.year}-${b.scheduledDate.month}-${b.scheduledDate.day}|${b.scheduledTimeSlot.trim()}';
-                          if (seen.add(b.id) && seen.add(slotKey)) {
-                            uniqueBookings.add(b);
-                          }
-                        }
-
+                    AnimatedBuilder(
+                      animation: Listenable.merge([
+                        ChildService().childrenNotifier,
+                        BookingService().bookingsNotifier,
+                        BookingService().pendingOrdersNotifier,
+                      ]),
+                      builder: (context, _) {
+                        final filtered = _filterUserSchedules(
+                          userChildren: ChildService().childrenNotifier.value,
+                          allBookings: BookingService().bookingsNotifier.value,
+                          allPendingOrders:
+                              BookingService().pendingOrdersNotifier.value,
+                        );
                         return _buildTabBadge(
-                          uniqueBookings.length,
+                          filtered.bookings.length + filtered.pendingOrders.length,
                           isFirstTab: false,
                         );
                       },
-                    );
-                  },
-                ),
+                    ),
                   ],
                 ),
               ),
@@ -940,84 +918,53 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
                     child: _buildUserScheduleBanner(),
                   ),
                   const SizedBox(height: 12),
-                  // List Kartu Booking Pengguna
-                  ValueListenableBuilder<List<ChildModel>>(
-                    valueListenable: ChildService().childrenNotifier,
-                    builder: (context, userChildren, _) {
-                      return ValueListenableBuilder<
-                        List<BookingConsultationModel>
-                      >(
-                        valueListenable: BookingService().bookingsNotifier,
-                        builder: (context, allBookings, _) {
-                          // Filter jadwal hanya untuk anak milik pengguna saat ini
-                          final userChildIds = userChildren
-                              .map((c) => c.id)
-                              .toSet();
-                          final userChildNames = userChildren
-                              .map((c) => c.name.toLowerCase().trim())
-                              .toSet();
+                  // List Kartu Booking & Pembayaran Pending Pengguna
+                  AnimatedBuilder(
+                    animation: Listenable.merge([
+                      ChildService().childrenNotifier,
+                      BookingService().bookingsNotifier,
+                      BookingService().pendingOrdersNotifier,
+                    ]),
+                    builder: (context, _) {
+                      final userChildren = ChildService().childrenNotifier.value;
+                      final filtered = _filterUserSchedules(
+                        userChildren: userChildren,
+                        allBookings: BookingService().bookingsNotifier.value,
+                        allPendingOrders:
+                            BookingService().pendingOrdersNotifier.value,
+                      );
 
-                          final myBookings = allBookings.where((booking) {
-                            final isChildMatch =
-                                userChildIds.contains(booking.child.id) ||
-                                userChildNames.contains(
-                                  booking.child.name.toLowerCase().trim(),
-                                );
-                            return isChildMatch &&
-                                !booking.isExpired &&
-                                !booking.isSelesai &&
-                                !booking.isDibatalkan;
-                          }).toList();
+                      if (filtered.bookings.isEmpty &&
+                          filtered.pendingOrders.isEmpty) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 40),
+                          child: _buildEmptyBookingsState(
+                            hasNoChildren: userChildren.isEmpty,
+                          ),
+                        );
+                      }
 
-                          // Deduplikasi aman untuk memastikan tidak ada kartu ganda di UI
-                          final seen = <String>{};
-                          final uniqueBookings = <BookingConsultationModel>[];
-                          for (final b in myBookings) {
-                            final slotKey =
-                                '${b.child.name.toLowerCase().trim()}|${b.doctor.name.toLowerCase().trim()}|${b.scheduledDate.year}-${b.scheduledDate.month}-${b.scheduledDate.day}|${b.scheduledTimeSlot.trim()}';
-                            if (seen.add(b.id) && seen.add(slotKey)) {
-                              uniqueBookings.add(b);
-                            }
-                          }
-
-                          // Urutkan jadwal: yang sedang berlangsung di paling atas, disusul tanggal & jam terdekat
-                          uniqueBookings.sort((a, b) {
-                            final aActive =
-                                (a.isInTimeWindow ||
-                                    a.status == 'Sedang Berlangsung') &&
-                                !a.isExpired;
-                            final bActive =
-                                (b.isInTimeWindow ||
-                                    b.status == 'Sedang Berlangsung') &&
-                                !b.isExpired;
-                            if (aActive && !bActive) return -1;
-                            if (!aActive && bActive) return 1;
-                            return a.scheduledStartDateTime.compareTo(
-                              b.scheduledStartDateTime,
-                            );
-                          });
-
-                          if (uniqueBookings.isEmpty) {
+                      return Column(
+                        children: [
+                          ...filtered.pendingOrders.map((order) {
                             return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 40),
-                              child: _buildEmptyBookingsState(
-                                hasNoChildren: userChildren.isEmpty,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 6,
                               ),
+                              child: _buildPendingOrderCard(order),
                             );
-                          }
-
-                          return Column(
-                            children: uniqueBookings.map((booking) {
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 6,
-                                ),
-                                child: _buildUserBookingCard(booking),
-                              );
-                            }).toList(),
-                          );
-                        },
+                          }),
+                          ...filtered.bookings.map((booking) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 6,
+                              ),
+                              child: _buildUserBookingCard(booking),
+                            );
+                          }),
+                        ],
                       );
                     },
                   ),
@@ -1030,6 +977,342 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
           ),
         );
       },
+    );
+  }
+
+  ({
+    List<BookingConsultationModel> bookings,
+    List<PendingOrderModel> pendingOrders,
+  }) _filterUserSchedules({
+    required List<ChildModel> userChildren,
+    required List<BookingConsultationModel> allBookings,
+    required List<PendingOrderModel> allPendingOrders,
+  }) {
+    final userChildIds = userChildren.map((c) => c.id).toSet();
+    final userChildNames = userChildren
+        .map((c) => c.name.toLowerCase().trim())
+        .toSet();
+    final currentUid = UserService().currentUser.id;
+
+    final myBookings = allBookings.where((booking) {
+      final isChildMatch =
+          userChildIds.contains(booking.child.id) ||
+          userChildNames.contains(booking.child.name.toLowerCase().trim());
+      return isChildMatch &&
+          !booking.isExpired &&
+          !booking.isSelesai &&
+          !booking.isDibatalkan;
+    }).toList();
+
+    final seen = <String>{};
+    final uniqueBookings = <BookingConsultationModel>[];
+    for (final b in myBookings) {
+      final slotKey =
+          '${b.child.name.toLowerCase().trim()}|${b.doctor.name.toLowerCase().trim()}|${b.scheduledDate.year}-${b.scheduledDate.month}-${b.scheduledDate.day}|${b.scheduledTimeSlot.trim()}';
+      if (seen.add(b.id) && seen.add(slotKey)) {
+        uniqueBookings.add(b);
+      }
+    }
+
+    uniqueBookings.sort((a, b) {
+      final aActive =
+          (a.isInTimeWindow || a.status == 'Sedang Berlangsung') && !a.isExpired;
+      final bActive =
+          (b.isInTimeWindow || b.status == 'Sedang Berlangsung') && !b.isExpired;
+      if (aActive && !bActive) return -1;
+      if (!aActive && bActive) return 1;
+      return a.scheduledStartDateTime.compareTo(b.scheduledStartDateTime);
+    });
+
+    final myPendingOrders = allPendingOrders.where((order) {
+      if (!order.isPending) return false;
+      final isUserMatch =
+          (currentUid.isNotEmpty && order.userId == currentUid) ||
+          userChildIds.contains(order.child.id) ||
+          userChildNames.contains(order.child.name.toLowerCase().trim());
+      if (!isUserMatch) return false;
+      // Jangan tampilkan lagi jika sudah berhasil menjadi booking resmi
+      if (seen.contains('booking-${order.orderId}')) return false;
+      return true;
+    }).toList();
+
+    myPendingOrders.sort((a, b) => a.expiresAt.compareTo(b.expiresAt));
+
+    return (bookings: uniqueBookings, pendingOrders: myPendingOrders);
+  }
+
+  void _openPendingPaymentPage(PendingOrderModel order) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PembayaranKonsultasiPage(
+          doctor: order.doctor,
+          child: order.child,
+          selectedDate: order.scheduledDate,
+          selectedTimeSlot: order.scheduledTimeSlot,
+          startDateTime: order.scheduledStartDateTime,
+          endDateTime: order.scheduledEndDateTime,
+          existingPendingOrder: order,
+        ),
+      ),
+    );
+  }
+
+  /// Kartu Jadwal Konsultasi yang masih menunggu pembayaran Midtrans (Pending)
+  Widget _buildPendingOrderCard(PendingOrderModel order) {
+    final isFemale = order.child.gender.toLowerCase() == 'perempuan';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return PediaInteractiveHoverCard(
+      onTap: () => _openPendingPaymentPage(order),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Baris Atas: Identitas Anak & Badge Pending ──────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+            child: Row(
+              children: [
+                _buildChildAvatar(
+                  child: order.child,
+                  photoUrl: order.child.photoUrl,
+                  isFemale: isFemale,
+                  size: 42,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              order.child.name,
+                              style: GoogleFonts.lato(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? const Color(0xFFE9EDEF)
+                                    : _colorTextBlack,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF451A03)
+                                  : const Color(0xFFFEF3C7),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Text(
+                              'Pending',
+                              style: GoogleFonts.lato(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? const Color(0xFFFCD34D)
+                                    : const Color(0xFFB45309),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isFemale
+                                  ? const Color(0xFFFDF2F8)
+                                  : const Color(0xFFEFF6FF),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: isFemale
+                                    ? const Color(0xFFFBCFE8)
+                                    : const Color(0xFFBFDBFE),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              isFemale
+                                  ? 'Anak Perempuan'
+                                  : 'Anak Laki-laki',
+                              style: GoogleFonts.lato(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold,
+                                color: isFemale
+                                    ? const Color(0xFFDB2777)
+                                    : const Color(0xFF2563EB),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          if (order.child.ageDescription.isNotEmpty)
+                            Text(
+                              order.child.ageDescription,
+                              style: GoogleFonts.lato(
+                                fontSize: 12,
+                                color: _colorLabelGrey,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Kotak Jadwal Tanggal & Jam ────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF1E293B)
+                    : const Color(0xFFF0F7FF),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF334155)
+                      : _colorPrimaryBlue.withValues(alpha: 0.18),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_today_rounded,
+                    size: 13,
+                    color: _colorPrimaryBlue,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      order.formattedDate,
+                      style: GoogleFonts.lato(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? const Color(0xFF93C5FD)
+                            : _colorPrimaryBlue,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.access_time_rounded,
+                    size: 13,
+                    color: _colorPrimaryBlue,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    order.scheduledTimeSlot,
+                    style: GoogleFonts.lato(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: isDark
+                          ? const Color(0xFF93C5FD)
+                          : _colorPrimaryBlue,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── Info Batas Waktu Pembayaran ────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+            child: _PendingCountdownLabel(
+              expiresAt: order.expiresAt,
+              isDark: isDark,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: isDark
+                ? const Color(0xFF2C363D)
+                : const Color(0xFFE9EDEF),
+          ),
+
+          // ── Baris Bawah: Dokter & Tombol Lanjutkan Bayar ──────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.medical_services_rounded,
+                  size: 14,
+                  color: _colorLabelGrey,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    order.doctor.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.lato(
+                      fontSize: 12.5,
+                      color: _colorLabelGrey,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => _openPendingPaymentPage(order),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _colorPrimaryBlue,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.payment_rounded,
+                          size: 13.5,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Lanjutkan Bayar',
+                          style: GoogleFonts.lato(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1555,6 +1838,120 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Widget hitung mundur batas waktu pembayaran pada kartu jadwal berstatus Pending.
+class _PendingCountdownLabel extends StatefulWidget {
+  final DateTime expiresAt;
+  final bool isDark;
+
+  const _PendingCountdownLabel({
+    required this.expiresAt,
+    required this.isDark,
+  });
+
+  @override
+  State<_PendingCountdownLabel> createState() => _PendingCountdownLabelState();
+}
+
+class _PendingCountdownLabelState extends State<_PendingCountdownLabel> {
+  Timer? _timer;
+  late int _remainingSeconds;
+
+  @override
+  void initState() {
+    super.initState();
+    _remainingSeconds = _computeRemaining();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final secs = _computeRemaining();
+      if (mounted) {
+        setState(() {
+          _remainingSeconds = secs;
+        });
+      }
+      if (secs <= 0) {
+        _timer?.cancel();
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _PendingCountdownLabel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.expiresAt != widget.expiresAt) {
+      _remainingSeconds = _computeRemaining();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  int _computeRemaining() {
+    final diff = widget.expiresAt.difference(DateTime.now()).inSeconds;
+    return diff > 0 ? diff : 0;
+  }
+
+  String _format(int secs) {
+    final m = (secs ~/ 60).toString().padLeft(2, '0');
+    final s = (secs % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: widget.isDark
+            ? const Color(0xFF451A03).withValues(alpha: 0.45)
+            : const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: widget.isDark
+              ? const Color(0xFF92400E)
+              : const Color(0xFFFDE68A),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.timer_outlined,
+            size: 13.5,
+            color: widget.isDark
+                ? const Color(0xFFFCD34D)
+                : const Color(0xFFD97706),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'Menunggu pembayaran',
+              style: GoogleFonts.lato(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: widget.isDark
+                    ? const Color(0xFFFDE68A)
+                    : const Color(0xFF92400E),
+              ),
+            ),
+          ),
+          Text(
+            _format(_remainingSeconds),
+            style: GoogleFonts.lato(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: widget.isDark
+                  ? const Color(0xFFFCD34D)
+                  : const Color(0xFFB45309),
+            ),
+          ),
         ],
       ),
     );

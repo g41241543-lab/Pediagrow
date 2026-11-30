@@ -189,6 +189,13 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
     final endDt = selectedSlotObj?.endDateTime ??
         startDt.add(const Duration(minutes: 30));
 
+    final existingPending = BookingService().findActivePendingOrder(
+      doctorId: _doctor.id,
+      childId: _child.id,
+      date: _selectedDate,
+      timeSlot: _selectedTimeSlot!,
+    );
+
     // Lanjut ke halaman pembayaran sesuai alur baru
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -199,6 +206,7 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
           selectedTimeSlot: _selectedTimeSlot!,
           startDateTime: startDt,
           endDateTime: endDt,
+          existingPendingOrder: existingPending,
         ),
       ),
     );
