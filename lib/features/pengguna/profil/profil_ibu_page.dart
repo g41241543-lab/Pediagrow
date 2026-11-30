@@ -422,22 +422,7 @@ class _ProfilIbuPageState extends State<ProfilIbuPage> {
                             controller: _nikController,
                             label: 'NIK (Nomor Induk Kependudukan)',
                             hint: '16 digit NIK Orang Tua',
-                            keyboardType: TextInputType.number,
-                            maxLength: 16,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(16),
-                            ],
-                            isRequired: true,
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'NIK tidak boleh kosong';
-                              }
-                              if (val.trim().length != 16) {
-                                return 'NIK harus 16 digit angka';
-                              }
-                              return null;
-                            },
+                            readOnly: true,
                           ),
                           const SizedBox(height: 14),
 
