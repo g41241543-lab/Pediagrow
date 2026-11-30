@@ -108,14 +108,26 @@ class _SuperadminShellState extends State<SuperadminShell> {
         }
       },
       child: Scaffold(
-        // IndexedStack mempertahankan state tiap tab — tidak ada rebuild
+        // IndexedStack mempertahankan state tiap tab — TickerMode menjeda animasi tab tidak aktif
         body: IndexedStack(
           index: _currentIndex,
-          children: const [
-            BerandaSuperadminPage(inShell: true),
-            KonsultasiSuperadminPage(inShell: true),
-            DaftarRiwayatKonsultasiAdminPage(inShell: true),
-            ProfilSuperadminPage(inShell: true),
+          children: [
+            TickerMode(
+              enabled: _currentIndex == 0,
+              child: const BerandaSuperadminPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 1,
+              child: const KonsultasiSuperadminPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 2,
+              child: const DaftarRiwayatKonsultasiAdminPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 3,
+              child: const ProfilSuperadminPage(inShell: true),
+            ),
           ],
         ),
         bottomNavigationBar: PediaBottomNavBar(

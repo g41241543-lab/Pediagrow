@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../core/services/satusehat_service.dart';
+
 /// Service untuk berkomunikasi dengan backend Midtrans (terpadu di Vercel).
 ///
 /// PENTING:
@@ -15,9 +17,13 @@ class MidtransService {
   MidtransService._internal();
 
   /// Base URL backend terpadu di Vercel
-  static const String defaultBaseUrl = 'https://pediagrow-backend.vercel.app';
+  static const String defaultBaseUrl = SatuSehatService.defaultBaseUrl;
+
+  /// APP_API_KEY dari Environment Variables backend (dapat di-override via --dart-define)
+  static const String defaultAppApiKey = SatuSehatService.appApiKey;
 
   String _baseUrl = defaultBaseUrl;
+  String _appApiKey = defaultAppApiKey;
 
   /// Mendapatkan baseUrl saat ini
   String get baseUrl => _baseUrl;
@@ -25,6 +31,38 @@ class MidtransService {
   /// Mengubah baseUrl jika diperlukan secara dinamis
   set baseUrl(String url) {
     _baseUrl = url.endsWith('/') ? url.substring(0, url.length - 1) : url;
+  }
+
+  /// Mendapatkan APP_API_KEY saat ini
+  String get appApiKey => _appApiKey;
+
+  /// Mengubah APP_API_KEY jika diperlukan secara dinamis
+  set appApiKey(String value) {
+    _appApiKey = value.trim();
+  }
+
+  Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        if (_appApiKey.isNotEmpty) 'x-api-key': _appApiKey,
+      };
+
+  String _extractErrorMessage(http.Response response) {
+    var errorMsg = 'HTTP ${response.statusCode}';
+    try {
+      final dynamic errBody = jsonDecode(response.body);
+      if (errBody is Map) {
+        final dynamic serverMsg = errBody['message'] ?? errBody['error'];
+        if (serverMsg != null && serverMsg.toString().trim().isNotEmpty) {
+          return serverMsg.toString();
+        }
+      }
+    } catch (_) {
+      if (response.body.isNotEmpty) {
+        return response.body;
+      }
+    }
+    return errorMsg;
   }
 
   /// Membuat transaksi baru via Midtrans Snap melalui backend.
@@ -49,7 +87,7 @@ class MidtransService {
       final response = await http
           .post(
             uri,
-            headers: {'Content-Type': 'application/json'},
+            headers: _headers,
             body: jsonEncode({
               'orderId': orderId,
               'amount': amount,
@@ -70,18 +108,9 @@ class MidtransService {
           );
         }
       } else {
-        String errorMsg = 'HTTP ${response.statusCode}';
-        try {
-          final dynamic errBody = jsonDecode(response.body);
-          if (errBody is Map && errBody['message'] != null) {
-            errorMsg = errBody['message'].toString();
-          }
-        } catch (_) {
-          if (response.body.isNotEmpty) {
-            errorMsg = response.body;
-          }
-        }
-        throw Exception('Gagal membuat transaksi Midtrans: $errorMsg');
+        throw Exception(
+          'Gagal membuat transaksi Midtrans: ${_extractErrorMessage(response)}',
+        );
       }
     } on TimeoutException {
       throw Exception(
@@ -116,7 +145,7 @@ class MidtransService {
 
     try {
       final response = await http
-          .get(uri)
+          .get(uri, headers: _headers)
           .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
@@ -126,14 +155,9 @@ class MidtransService {
         }
         return 'unknown';
       } else {
-        String errorMsg = 'HTTP ${response.statusCode}';
-        try {
-          final dynamic errBody = jsonDecode(response.body);
-          if (errBody is Map && errBody['message'] != null) {
-            errorMsg = errBody['message'].toString();
-          }
-        } catch (_) {}
-        throw Exception('Gagal mengecek status Midtrans: $errorMsg');
+        throw Exception(
+          'Gagal mengecek status Midtrans: ${_extractErrorMessage(response)}',
+        );
       }
     } on TimeoutException {
       throw Exception(

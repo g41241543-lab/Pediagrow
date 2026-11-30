@@ -80,14 +80,26 @@ class _DokterShellState extends State<DokterShell> {
       },
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
-        // IndexedStack mempertahankan state tiap tab — tidak ada rebuild, instan 0 ms
+        // IndexedStack mempertahankan state tiap tab — TickerMode menjeda animasi tab tidak aktif
         body: IndexedStack(
           index: _currentIndex,
-          children: const [
-            BerandaDokterPage(inShell: true),
-            KonsultasiDokterPage(inShell: true),
-            DaftarRiwayatKonsultasiAdminPage(inShell: true),
-            ProfilDokterPage(inShell: true),
+          children: [
+            TickerMode(
+              enabled: _currentIndex == 0,
+              child: const BerandaDokterPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 1,
+              child: const KonsultasiDokterPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 2,
+              child: const DaftarRiwayatKonsultasiAdminPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 3,
+              child: const ProfilDokterPage(inShell: true),
+            ),
           ],
         ),
         bottomNavigationBar: PediaBottomNavBar(

@@ -7,6 +7,10 @@ import {
   loadConfig,
 } from '../src/config.js';
 import { createApp } from '../src/app.js';
+import {
+  createMidtransOrderUpdater,
+  mapMidtransStatus,
+} from '../src/firebase/firestoreClient.js';
 import { SatuSehatClient } from '../src/satusehat/satusehatClient.js';
 import { TokenManager } from '../src/satusehat/tokenManager.js';
 
@@ -83,10 +87,38 @@ const mockSnap = {
   },
 };
 
+const recordedOrderWrites = [];
+const mockDb = {
+  collection(name) {
+    assert.equal(name, 'orders');
+    return {
+      doc(docId) {
+        return {
+          async set(data, opts) {
+            recordedOrderWrites.push({ docId, data, opts });
+          },
+        };
+      },
+    };
+  },
+};
+
+assert.equal(mapMidtransStatus('settlement'), 'paid');
+assert.equal(mapMidtransStatus('capture', 'accept'), 'paid');
+assert.equal(mapMidtransStatus('capture', 'challenge'), 'pending');
+assert.equal(mapMidtransStatus('expire'), 'failed');
+
+const orderUpdater = createMidtransOrderUpdater({
+  firebaseConfig: testConfig.firebase,
+  getDb: () => mockDb,
+  serverTimestamp: () => 'SERVER_TS',
+});
+
 const app = createApp({
   config: testConfig,
   satusehatClient: ss,
   getSnapClient: () => mockSnap,
+  onMidtransNotification: orderUpdater,
 });
 
 const server = http.createServer(app);
@@ -115,10 +147,25 @@ try {
   const patientJson = await authRes.json();
   assert.equal(patientJson.entry[0].resource.id, 'P10001');
 
-  // POST /midtrans/create-transaction validasi -> 400
-  const badTxRes = await fetch(`${baseUrl}/midtrans/create-transaction`, {
+  // POST /midtrans/create-transaction tanpa x-api-key -> 401
+  const unauthTxRes = await fetch(`${baseUrl}/midtrans/create-transaction`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderId: 'ORDER-TEST-1', amount: 35000 }),
+  });
+  assert.equal(unauthTxRes.status, 401);
+
+  // GET /midtrans/status/:orderId tanpa x-api-key -> 401
+  const unauthStatusRes = await fetch(`${baseUrl}/midtrans/status/ORDER-TEST-1`);
+  assert.equal(unauthStatusRes.status, 401);
+
+  // POST /midtrans/create-transaction validasi (dengan x-api-key) -> 400
+  const badTxRes = await fetch(`${baseUrl}/midtrans/create-transaction`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': 'secret-app-key',
+    },
     body: JSON.stringify({}),
   });
   assert.equal(badTxRes.status, 400);
@@ -126,7 +173,10 @@ try {
   // POST /midtrans/create-transaction sukses -> 200
   const txRes = await fetch(`${baseUrl}/midtrans/create-transaction`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': 'secret-app-key',
+    },
     body: JSON.stringify({
       orderId: 'ORDER-TEST-1',
       amount: 35000,
@@ -138,8 +188,10 @@ try {
   const txJson = await txRes.json();
   assert.equal(txJson.token, 'snap-ORDER-TEST-1');
 
-  // GET /midtrans/status/:orderId -> 200
-  const statusRes = await fetch(`${baseUrl}/midtrans/status/ORDER-TEST-1`);
+  // GET /midtrans/status/:orderId (dengan x-api-key) -> 200
+  const statusRes = await fetch(`${baseUrl}/midtrans/status/ORDER-TEST-1`, {
+    headers: { 'x-api-key': 'secret-app-key' },
+  });
   assert.equal(statusRes.status, 200);
   const statusJson = await statusRes.json();
   assert.equal(statusJson.transaction_status, 'pending');
@@ -158,7 +210,7 @@ try {
   });
   assert.equal(badNotif.status, 403);
 
-  // POST /midtrans/notification signature valid -> 200
+  // POST /midtrans/notification signature valid (tanpa x-api-key) -> 200 + sinkron Firestore
   const validSig = crypto
     .createHash('sha512')
     .update('ORDER-TEST-120035000.00SB-Mid-server-test')
@@ -172,9 +224,27 @@ try {
       gross_amount: '35000.00',
       signature_key: validSig,
       transaction_status: 'settlement',
+      payment_type: 'qris',
     }),
   });
   assert.equal(okNotif.status, 200);
+  const okNotifJson = await okNotif.json();
+  assert.equal(okNotifJson.status, 'paid');
+  assert.equal(okNotifJson.firestoreUpdated, true);
+  assert.equal(recordedOrderWrites.length, 1);
+  assert.equal(recordedOrderWrites[0].docId, 'ORDER-TEST-1');
+  assert.equal(recordedOrderWrites[0].data.status, 'paid');
+  assert.equal(recordedOrderWrites[0].data.paidAt, 'SERVER_TS');
+  assert.deepEqual(recordedOrderWrites[0].opts, { merge: true });
+
+  // POST /midtrans/notification tanpa Firebase terkonfigurasi -> tetap 200 tanpa crash
+  const noDbUpdater = createMidtransOrderUpdater({ firebaseConfig: {} });
+  const noDbRes = await noDbUpdater({
+    order_id: 'ORDER-NODB',
+    transaction_status: 'expire',
+  });
+  assert.equal(noDbRes.updated, false);
+  assert.equal(noDbRes.status, 'failed');
 
   console.log('Semua tes unit & endpoint backend gabungan lulus!');
 } finally {

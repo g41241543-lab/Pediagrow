@@ -1812,8 +1812,7 @@ class _ChatKonsultasiPageState extends State<ChatKonsultasiPage>
         (filePath.toLowerCase().endsWith('.jpg') ||
             filePath.toLowerCase().endsWith('.jpeg') ||
             filePath.toLowerCase().endsWith('.png') ||
-            filePath.toLowerCase().endsWith('.webp')) &&
-        File(filePath).existsSync();
+            filePath.toLowerCase().endsWith('.webp'));
     final bool hasImage = isBase64Image || isNetworkImage || isLocalImage;
 
     // Widget konten bubble gambar (dipakai untuk kedua sisi)
@@ -1887,6 +1886,8 @@ class _ChatKonsultasiPageState extends State<ChatKonsultasiPage>
                         width: double.infinity,
                         height: 180,
                         fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const SizedBox.shrink(),
                       ),
               ),
             ),
@@ -2420,9 +2421,9 @@ class _ChatKonsultasiPageState extends State<ChatKonsultasiPage>
     try {
       final XFile? file = await _picker.pickImage(
         source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
+        maxWidth: StorageService.contentMaxDimension,
+        maxHeight: StorageService.contentMaxDimension,
+        imageQuality: StorageService.contentImageQuality,
       );
 
       if (file != null) {
@@ -2884,8 +2885,17 @@ class _ChatKonsultasiPageState extends State<ChatKonsultasiPage>
           );
         } else if (isNetwork) {
           imgWidget = Image.network(imageUrl, fit: BoxFit.contain);
-        } else if (filePath != null && File(filePath).existsSync()) {
-          imgWidget = Image.file(File(filePath), fit: BoxFit.contain);
+        } else if (StorageService.isLocalImagePath(filePath)) {
+          imgWidget = StorageService.buildImageWidget(
+            filePath,
+            fit: BoxFit.contain,
+            errorWidget: const Center(
+              child: Text(
+                'Gambar tidak dapat dimuat',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+          );
         } else {
           imgWidget = const Center(
             child: Text(

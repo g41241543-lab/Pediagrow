@@ -348,6 +348,7 @@ class AuthChoicePage extends StatelessWidget {
               : 'assets/images/family_illustration.png',
           width: size.width,
           height: illustH,
+          cacheWidth: 1080,
           fit: BoxFit.fitWidth,
           alignment: Alignment.bottomCenter,
           errorBuilder: (context, error, stackTrace) {
@@ -355,6 +356,7 @@ class AuthChoicePage extends StatelessWidget {
               'assets/images/family_illustration.png',
               width: size.width,
               height: illustH,
+              cacheWidth: 1080,
               fit: BoxFit.fitWidth,
               alignment: Alignment.bottomCenter,
             );

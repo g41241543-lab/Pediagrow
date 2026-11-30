@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -308,9 +308,9 @@ class _EditResepMpasiPageState extends State<EditResepMpasiPage> {
     try {
       final XFile? picked = await _picker.pickImage(
         source: source,
-        maxWidth: 1200,
-        maxHeight: 1200,
-        imageQuality: 85,
+        maxWidth: StorageService.contentMaxDimension,
+        maxHeight: StorageService.contentMaxDimension,
+        imageQuality: StorageService.contentImageQuality,
       );
       if (picked != null) {
         setState(() {

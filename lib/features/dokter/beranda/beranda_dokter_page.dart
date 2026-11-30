@@ -64,9 +64,7 @@ class _BerandaDokterPageState extends State<BerandaDokterPage> {
 
   void _onArticlesUpdated() {
     if (!mounted) return;
-    final all = ArtikelService().currentArticles;
-    final sorted = List<ArtikelModel>.from(all);
-    sorted.sort((a, b) => (b.id ?? '').compareTo(a.id ?? ''));
+    final sorted = ArtikelService.sortLatest(ArtikelService().currentArticles);
     setState(() {
       _latestArticles = sorted.take(6).toList();
       _isLoadingArticles = false;
@@ -77,8 +75,7 @@ class _BerandaDokterPageState extends State<BerandaDokterPage> {
     setState(() => _isLoadingArticles = true);
     try {
       final all = await ArtikelService().getAllArticles();
-      final sorted = List<ArtikelModel>.from(all);
-      sorted.sort((a, b) => (b.id ?? '').compareTo(a.id ?? ''));
+      final sorted = ArtikelService.sortLatest(all);
       if (!mounted) return;
       setState(() {
         _latestArticles = sorted.take(6).toList();

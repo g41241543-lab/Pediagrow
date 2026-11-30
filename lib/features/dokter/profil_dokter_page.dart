@@ -583,11 +583,11 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
 
         source: source,
 
-        maxWidth: 600,
+        maxWidth: StorageService.avatarMaxDimension,
 
-        maxHeight: 600,
+        maxHeight: StorageService.avatarMaxDimension,
 
-        imageQuality: 85,
+        imageQuality: StorageService.pickerImageQuality,
 
       );
 

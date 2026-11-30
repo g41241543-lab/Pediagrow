@@ -7,11 +7,17 @@ function isValidSignature(givenHex, expectedHex) {
   return given.length === expected.length && crypto.timingSafeEqual(given, expected);
 }
 
-export function createMidtransRouter({ midtransConfig, getSnapClient }) {
+export function createMidtransRouter({
+  midtransConfig,
+  getSnapClient,
+  requireAppKey,
+  onNotification,
+}) {
   const router = Router();
+  const guard = requireAppKey || ((_req, _res, next) => next());
 
   // Buat transaksi Snap (dipanggil dari app Flutter)
-  router.post('/create-transaction', async (req, res) => {
+  router.post('/create-transaction', guard, async (req, res) => {
     try {
       const { orderId, amount, customerName, customerEmail } = req.body || {};
 
@@ -35,7 +41,7 @@ export function createMidtransRouter({ midtransConfig, getSnapClient }) {
   });
 
   // Cek status transaksi Midtrans
-  router.get('/status/:orderId', async (req, res) => {
+  router.get('/status/:orderId', guard, async (req, res) => {
     try {
       const snap = getSnapClient();
       const status = await snap.transaction.status(req.params.orderId);
@@ -45,8 +51,8 @@ export function createMidtransRouter({ midtransConfig, getSnapClient }) {
     }
   });
 
-  // Webhook notifikasi pembayaran dari Midtrans (jangan dilindungi x-api-key)
-  router.post('/notification', (req, res) => {
+  // Webhook notifikasi pembayaran dari Midtrans (jangan dilindungi x-api-key; gunakan signature SHA-512)
+  router.post('/notification', async (req, res) => {
     const { order_id, status_code, gross_amount, signature_key, transaction_status } = req.body || {};
 
     if (!midtransConfig.serverKey) {
@@ -66,8 +72,19 @@ export function createMidtransRouter({ midtransConfig, getSnapClient }) {
     }
 
     console.log(`[Midtrans Notification] Order ${order_id} -> ${transaction_status}`);
-    // TODO: update status pembayaran di Firestore jika perlu sinkronisasi server-side
-    return res.status(200).json({ message: 'OK' });
+
+    try {
+      const syncResult = onNotification ? await onNotification(req.body) : null;
+      return res.status(200).json({
+        message: 'OK',
+        orderId: order_id,
+        status: syncResult?.status || null,
+        firestoreUpdated: Boolean(syncResult?.updated),
+      });
+    } catch (err) {
+      console.error(`[Midtrans Notification] Gagal sinkronisasi Firestore order ${order_id}:`, err);
+      return res.status(500).json({ message: 'Gagal memperbarui status pembayaran di Firestore' });
+    }
   });
 
   return router;

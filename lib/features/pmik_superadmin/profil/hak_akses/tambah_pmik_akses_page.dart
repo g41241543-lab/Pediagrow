@@ -27,10 +27,7 @@ import 'widgets/pendidikan_triplet_input.dart';
 class TambahPmikAksesPage extends StatefulWidget {
   final String createdByEmail;
 
-  const TambahPmikAksesPage({
-    super.key,
-    required this.createdByEmail,
-  });
+  const TambahPmikAksesPage({super.key, required this.createdByEmail});
 
   @override
   State<TambahPmikAksesPage> createState() => _TambahPmikAksesPageState();
@@ -44,8 +41,9 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
   // Form Controllers
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _emailCtrl = TextEditingController();
-  final TextEditingController _passwordCtrl =
-      TextEditingController(text: 'PmikPassword123!');
+  final TextEditingController _passwordCtrl = TextEditingController(
+    text: 'PmikPassword123!',
+  );
   final TextEditingController _experienceCtrl = TextEditingController();
   final TextEditingController _strCtrl = TextEditingController();
   final EducationEntry _educationEntry = EducationEntry();
@@ -111,10 +109,18 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
   void _showImagePickerOptions() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sheetBg = isDark ? const Color(0xFF1A2228) : Colors.white;
-    final handleColor = isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB);
-    final textPrimary = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF000000);
-    final iconBg = isDark ? const Color(0xFF3985E7).withValues(alpha: 0.15) : const Color(0xFFECF6FF);
-    final dividerColor = isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
+    final handleColor = isDark
+        ? const Color(0xFF2C363D)
+        : const Color(0xFFD1D7DB);
+    final textPrimary = isDark
+        ? const Color(0xFFE9EDEF)
+        : const Color(0xFF000000);
+    final iconBg = isDark
+        ? const Color(0xFF3985E7).withValues(alpha: 0.15)
+        : const Color(0xFFECF6FF);
+    final dividerColor = isDark
+        ? const Color(0xFF2C363D)
+        : const Color(0xFFE9EDEF);
 
     showModalBottomSheet(
       context: context,
@@ -212,9 +218,9 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 85,
+        maxWidth: StorageService.avatarMaxDimension,
+        maxHeight: StorageService.avatarMaxDimension,
+        imageQuality: StorageService.pickerImageQuality,
       );
       if (pickedFile != null) {
         setState(() {
@@ -301,7 +307,9 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
             TextField(
               controller: titleCtrl,
               style: GoogleFonts.lato(
-                color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A2228),
+                color: isDark
+                    ? const Color(0xFFE9EDEF)
+                    : const Color(0xFF1A2228),
               ),
               decoration: InputDecoration(
                 labelText: 'Judul Informasi',
@@ -313,7 +321,9 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
                 ),
                 enabledBorder: UnderlineInputBorder(
                   borderSide: BorderSide(
-                    color: isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB),
+                    color: isDark
+                        ? const Color(0xFF2C363D)
+                        : const Color(0xFFD1D7DB),
                   ),
                 ),
               ),
@@ -322,7 +332,9 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
             TextField(
               controller: valueCtrl,
               style: GoogleFonts.lato(
-                color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A2228),
+                color: isDark
+                    ? const Color(0xFFE9EDEF)
+                    : const Color(0xFF1A2228),
               ),
               decoration: InputDecoration(
                 labelText: 'Keterangan',
@@ -334,7 +346,9 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
                 ),
                 enabledBorder: UnderlineInputBorder(
                   borderSide: BorderSide(
-                    color: isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB),
+                    color: isDark
+                        ? const Color(0xFF2C363D)
+                        : const Color(0xFFD1D7DB),
                   ),
                 ),
               ),
@@ -371,7 +385,10 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
             ),
             child: Text(
               'Tambah',
-              style: GoogleFonts.lato(color: Colors.white, fontWeight: FontWeight.bold),
+              style: GoogleFonts.lato(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
@@ -420,7 +437,9 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
       if (!mounted) return;
 
       if (newId == null) {
-        throw Exception('Email sudah terdaftar atau gagal menyimpan ke server.');
+        throw Exception(
+          'Email sudah terdaftar atau gagal menyimpan ke server.',
+        );
       }
 
       Navigator.of(context).pop(true);
@@ -443,8 +462,9 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
 
     // Role label: berganti otomatis jika toggle "Hak Akses" dihidupkan
     final bool isHakAksesActive = _permissions['hak_akses'] == true;
-    final String roleBadgeText =
-        isHakAksesActive ? 'PMIK (SUPER ADMIN)' : 'PMIK';
+    final String roleBadgeText = isHakAksesActive
+        ? 'PMIK (SUPER ADMIN)'
+        : 'PMIK';
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -457,7 +477,10 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 12.0,
+            ),
             physics: const ClampingScrollPhysics(),
             children: [
               // 1. KARTU PROFIL UTAMA
@@ -504,7 +527,9 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
   // ---------------------------------------------------------------------------
   Widget _buildHeader(BuildContext context, bool isDark) {
     final headerBg = isDark ? const Color(0xFF0B1014) : Colors.white;
-    final textPrimary = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF000000);
+    final textPrimary = isDark
+        ? const Color(0xFFE9EDEF)
+        : const Color(0xFF000000);
 
     return Container(
       width: double.infinity,
@@ -557,9 +582,15 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
   Widget _buildProfileCard(String roleBadgeText, bool isDark) {
     final bool isHakAksesActive = _permissions['hak_akses'] == true;
     final cardBg = isDark ? const Color(0xFF1A2228) : Colors.white;
-    final cardBorder = isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
-    final textPrimary = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF000000);
-    final textSecondary = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF2C363D);
+    final cardBorder = isDark
+        ? const Color(0xFF2C363D)
+        : const Color(0xFFE9EDEF);
+    final textPrimary = isDark
+        ? const Color(0xFFE9EDEF)
+        : const Color(0xFF000000);
+    final textSecondary = isDark
+        ? const Color(0xFFE9EDEF)
+        : const Color(0xFF2C363D);
     final textMuted = const Color(0xFF8696A0);
 
     return Container(
@@ -569,7 +600,9 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
         border: Border.all(color: cardBorder),
         boxShadow: [
           BoxShadow(
-            color: isDark ? Colors.black.withValues(alpha: 0.2) : const Color(0x0A000000),
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.2)
+                : const Color(0x0A000000),
             blurRadius: 10.0,
             offset: const Offset(0, 3),
           ),
@@ -591,11 +624,15 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB),
+                        color: isDark
+                            ? const Color(0xFF2C363D)
+                            : const Color(0xFFD1D7DB),
                         width: 1.5,
                         style: BorderStyle.solid,
                       ),
-                      color: isDark ? const Color(0xFF242E35) : const Color(0xFFE9EDEF),
+                      color: isDark
+                          ? const Color(0xFF242E35)
+                          : const Color(0xFFE9EDEF),
                     ),
                     child: ClipOval(
                       child: StorageService.buildImageWidget(
@@ -603,8 +640,10 @@ class _TambahPmikAksesPageState extends State<TambahPmikAksesPage> {
                         fit: BoxFit.cover,
                         width: double.infinity,
                         height: double.infinity,
-errorWidget: Container(
-                          color: isDark ? const Color(0xFF242E35) : const Color(0xFFECF6FF),
+                        errorWidget: Container(
+                          color: isDark
+                              ? const Color(0xFF242E35)
+                              : const Color(0xFFECF6FF),
                           alignment: Alignment.center,
                           child: Icon(
                             Icons.person_rounded,
@@ -673,11 +712,11 @@ errorWidget: Container(
             decoration: BoxDecoration(
               color: isHakAksesActive
                   ? (isDark
-                      ? const Color(0xFF0284C7).withValues(alpha: 0.2)
-                      : const Color(0xFFE0F2FE))
+                        ? const Color(0xFF0284C7).withValues(alpha: 0.2)
+                        : const Color(0xFFE0F2FE))
                   : (isDark
-                      ? const Color(0xFF242E35)
-                      : const Color(0xFFE9EDEF)),
+                        ? const Color(0xFF242E35)
+                        : const Color(0xFFE9EDEF)),
               borderRadius: BorderRadius.circular(6.0),
               border: isHakAksesActive
                   ? Border.all(
@@ -693,8 +732,12 @@ errorWidget: Container(
                 fontSize: 13.5,
                 fontWeight: FontWeight.bold,
                 color: isHakAksesActive
-                    ? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1))
-                    : (isDark ? const Color(0xFFE9EDEF) : const Color(0xFF2C363D)),
+                    ? (isDark
+                          ? const Color(0xFF38BDF8)
+                          : const Color(0xFF0369A1))
+                    : (isDark
+                          ? const Color(0xFFE9EDEF)
+                          : const Color(0xFF2C363D)),
                 letterSpacing: 0.5,
               ),
             ),
@@ -714,10 +757,7 @@ errorWidget: Container(
             ),
             decoration: InputDecoration(
               hintText: 'E-mail',
-              hintStyle: GoogleFonts.lato(
-                fontSize: 14.5,
-                color: textMuted,
-              ),
+              hintStyle: GoogleFonts.lato(fontSize: 14.5, color: textMuted),
               border: InputBorder.none,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -748,13 +788,15 @@ errorWidget: Container(
                       width: 32.0,
                       height: 32.0,
                       decoration: BoxDecoration(
-color: isDark ? const Color(0xFF242E35) : const Color(0xFFEFF6FF),
+                        color: isDark
+                            ? const Color(0xFF242E35)
+                            : const Color(0xFFEFF6FF),
                         borderRadius: BorderRadius.circular(8.0),
                       ),
                       child: Icon(
                         Icons.work_outline_rounded,
                         size: 18.0,
-color: isDark ? textMuted : const Color(0xFF3985E7),
+                        color: isDark ? textMuted : const Color(0xFF3985E7),
                       ),
                     ),
                     const SizedBox(width: 8.0),
@@ -773,29 +815,27 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
                           const SizedBox(height: 2.0),
                           Row(
                             children: [
-                              Flexible(
-                                child: IntrinsicWidth(
-                                  child: TextFormField(
-                                    controller: _experienceCtrl,
-                                    keyboardType: TextInputType.number,
-                                    inputFormatters: [
-                                      FilteringTextInputFormatter.digitsOnly,
-                                    ],
-                                    style: GoogleFonts.lato(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: textSecondary,
+                              IntrinsicWidth(
+                                child: TextFormField(
+                                  controller: _experienceCtrl,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  style: GoogleFonts.lato(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: textSecondary,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: 'Isi',
+                                    hintStyle: GoogleFonts.lato(
+                                      fontSize: 13.0,
+                                      color: textMuted,
                                     ),
-                                    decoration: InputDecoration(
-                                      hintText: 'Isi',
-                                      hintStyle: GoogleFonts.lato(
-                                        fontSize: 13.0,
-                                        color: textMuted,
-                                      ),
-                                      border: InputBorder.none,
-                                      isDense: true,
-                                      contentPadding: EdgeInsets.zero,
-                                    ),
+                                    border: InputBorder.none,
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.zero,
                                   ),
                                 ),
                               ),
@@ -833,13 +873,15 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
                       width: 32.0,
                       height: 32.0,
                       decoration: BoxDecoration(
-color: isDark ? const Color(0xFF242E35) : const Color(0xFFEFF6FF),
+                        color: isDark
+                            ? const Color(0xFF242E35)
+                            : const Color(0xFFEFF6FF),
                         borderRadius: BorderRadius.circular(8.0),
                       ),
                       child: Icon(
                         Icons.badge_outlined,
                         size: 18.0,
-color: isDark ? textMuted : const Color(0xFF3985E7),
+                        color: isDark ? textMuted : const Color(0xFF3985E7),
                       ),
                     ),
                     const SizedBox(width: 8.0),
@@ -896,12 +938,13 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
   // ---------------------------------------------------------------------------
   Widget _buildPasswordCard(bool isDark) {
     final cardBg = isDark ? const Color(0xFF1A2228) : Colors.white;
-    final borderColor =
-        isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
-    final textTitle =
-        isDark ? const Color(0xFFE9EDEF) : const Color(0xFF2C363D);
-    final textVal =
-        isDark ? const Color(0xFFE9EDEF) : const Color(0xFF0B1014);
+    final borderColor = isDark
+        ? const Color(0xFF2C363D)
+        : const Color(0xFFE9EDEF);
+    final textTitle = isDark
+        ? const Color(0xFFE9EDEF)
+        : const Color(0xFF2C363D);
+    final textVal = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF0B1014);
     const hintColor = Color(0xFF8696A0);
 
     return Container(
@@ -945,10 +988,7 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
               contentPadding: const EdgeInsets.symmetric(vertical: 8.0),
               border: InputBorder.none,
               hintText: 'Masukkan kata sandi PMIK',
-              hintStyle: GoogleFonts.lato(
-                fontSize: 13.0,
-                color: hintColor,
-              ),
+              hintStyle: GoogleFonts.lato(fontSize: 13.0, color: hintColor),
               suffixIcon: IconButton(
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
@@ -981,8 +1021,7 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
   }
 
   Widget _buildDottedLine(bool isDark) {
-    final dotColor =
-        isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB);
+    final dotColor = isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB);
     const dotWidth = 3.0;
     const spaceWidth = 3.0;
 
@@ -996,9 +1035,7 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
             return SizedBox(
               width: dotWidth,
               height: 1.0,
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: dotColor),
-              ),
+              child: DecoratedBox(decoration: BoxDecoration(color: dotColor)),
             );
           }),
         );
@@ -1011,9 +1048,15 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
   // ---------------------------------------------------------------------------
   Widget _buildGeneralInfoCard(bool isDark) {
     final cardBg = isDark ? const Color(0xFF1A2228) : Colors.white;
-    final cardBorder = isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
-    final textTitle = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A2228);
-    final textValue = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF2C363D);
+    final cardBorder = isDark
+        ? const Color(0xFF2C363D)
+        : const Color(0xFFE9EDEF);
+    final textTitle = isDark
+        ? const Color(0xFFE9EDEF)
+        : const Color(0xFF1A2228);
+    final textValue = isDark
+        ? const Color(0xFFE9EDEF)
+        : const Color(0xFF2C363D);
     final textMuted = const Color(0xFF8696A0);
 
     return Container(
@@ -1023,7 +1066,9 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
         border: Border.all(color: cardBorder),
         boxShadow: [
           BoxShadow(
-            color: isDark ? Colors.black.withValues(alpha: 0.2) : const Color(0x0A000000),
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.2)
+                : const Color(0x0A000000),
             blurRadius: 8.0,
             offset: const Offset(0, 2),
           ),
@@ -1034,22 +1079,29 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
           // 1. Tanggal Lahir (Dengan DatePicker)
           InkWell(
             onTap: _selectBirthDate,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(16.0)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(16.0),
+            ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 14.0,
+              ),
               child: Row(
                 children: [
                   Container(
                     width: 36.0,
                     height: 36.0,
                     decoration: BoxDecoration(
-color: isDark ? const Color(0xFF242E35) : const Color(0xFFEFF6FF),
+                      color: isDark
+                          ? const Color(0xFF242E35)
+                          : const Color(0xFFEFF6FF),
                       borderRadius: BorderRadius.circular(8.0),
                     ),
                     child: Icon(
                       Icons.calendar_month_outlined,
                       size: 20.0,
-color: isDark ? textMuted : const Color(0xFF3985E7),
+                      color: isDark ? textMuted : const Color(0xFF3985E7),
                     ),
                   ),
                   const SizedBox(width: 14.0),
@@ -1083,7 +1135,7 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
                   Icon(
                     Icons.chevron_right_rounded,
                     size: 20.0,
-color: isDark ? textMuted : const Color(0xFF3985E7),
+                    color: isDark ? textMuted : const Color(0xFF3985E7),
                   ),
                 ],
               ),
@@ -1094,11 +1146,14 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
 
           // 2. Pendidikan (Strata, Prodi, Universitas)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 8.0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-Text(
+                Text(
                   'Pendidikan',
                   style: GoogleFonts.lato(
                     fontSize: 14.0,
@@ -1119,20 +1174,25 @@ Text(
           for (int i = 0; i < _extraInfoList.length; i++) ...[
             Divider(height: 1.0, color: cardBorder),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 12.0,
+              ),
               child: Row(
                 children: [
                   Container(
                     width: 36.0,
                     height: 36.0,
                     decoration: BoxDecoration(
-color: isDark ? const Color(0xFF242E35) : const Color(0xFFEFF6FF),
+                      color: isDark
+                          ? const Color(0xFF242E35)
+                          : const Color(0xFFEFF6FF),
                       borderRadius: BorderRadius.circular(8.0),
                     ),
                     child: Icon(
                       Icons.info_outline_rounded,
                       size: 20.0,
-color: isDark ? textMuted : const Color(0xFF3985E7),
+                      color: isDark ? textMuted : const Color(0xFF3985E7),
                     ),
                   ),
                   const SizedBox(width: 14.0),
@@ -1160,7 +1220,11 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 18.0, color: Colors.red),
+                    icon: const Icon(
+                      Icons.close,
+                      size: 18.0,
+                      color: Colors.red,
+                    ),
                     onPressed: () {
                       setState(() {
                         _extraInfoList.removeAt(i);
@@ -1181,7 +1245,9 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
   // ---------------------------------------------------------------------------
   Widget _buildPermissionsCard(bool isDark) {
     final cardBg = isDark ? const Color(0xFF1A2228) : Colors.white;
-    final cardBorder = isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
+    final cardBorder = isDark
+        ? const Color(0xFF2C363D)
+        : const Color(0xFFE9EDEF);
 
     return Container(
       decoration: BoxDecoration(
@@ -1190,7 +1256,9 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
         border: Border.all(color: cardBorder),
         boxShadow: [
           BoxShadow(
-            color: isDark ? Colors.black.withValues(alpha: 0.2) : const Color(0x0A000000),
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.2)
+                : const Color(0x0A000000),
             blurRadius: 8.0,
             offset: const Offset(0, 2),
           ),
@@ -1210,7 +1278,9 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
 
   Widget _buildPermissionRow(DoctorPermissionItem item, bool isDark) {
     final isChecked = _permissions[item.key] ?? false;
-    final textTitle = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A2228);
+    final textTitle = isDark
+        ? const Color(0xFFE9EDEF)
+        : const Color(0xFF1A2228);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -1232,7 +1302,9 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
             activeThumbColor: Colors.white,
             activeTrackColor: const Color(0xFF3985E7),
             inactiveThumbColor: Colors.white,
-            inactiveTrackColor: isDark ? const Color(0xFF334155) : const Color(0xFF8696A0),
+            inactiveTrackColor: isDark
+                ? const Color(0xFF334155)
+                : const Color(0xFF8696A0),
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             onChanged: (bool newVal) {
               setState(() {
@@ -1324,7 +1396,9 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isDark = Theme.of(context).brightness == Brightness.dark;
-          final dotColor = isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB);
+          final dotColor = isDark
+              ? const Color(0xFF2C363D)
+              : const Color(0xFFD1D7DB);
           final boxWidth = constraints.constrainWidth();
           const dashWidth = 4.0;
           const dashSpace = 3.0;
@@ -1336,9 +1410,7 @@ color: isDark ? textMuted : const Color(0xFF3985E7),
               return SizedBox(
                 width: dashWidth,
                 height: 1.0,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(color: dotColor),
-                ),
+                child: DecoratedBox(decoration: BoxDecoration(color: dotColor)),
               );
             }),
           );

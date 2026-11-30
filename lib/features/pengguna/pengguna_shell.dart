@@ -77,14 +77,26 @@ class _PenggunaShellState extends State<PenggunaShell> {
       },
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
-        // IndexedStack mempertahankan state tiap tab — tidak ada rebuild, instan 0 ms
+        // IndexedStack mempertahankan state tiap tab — TickerMode menjeda animasi tab tidak aktif
         body: IndexedStack(
           index: _currentIndex,
-          children: const [
-            BerandaPage(inShell: true),
-            DaftarDokterPage(inShell: true),
-            DaftarRiwayatPage(inShell: true),
-            MenuProfilPage(inShell: true),
+          children: [
+            TickerMode(
+              enabled: _currentIndex == 0,
+              child: const BerandaPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 1,
+              child: const DaftarDokterPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 2,
+              child: const DaftarRiwayatPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 3,
+              child: const MenuProfilPage(inShell: true),
+            ),
           ],
         ),
         bottomNavigationBar: PediaBottomNavBar(

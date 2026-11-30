@@ -3,8 +3,10 @@ import express from 'express';
 import {
   getMissingMidtransVars,
   getMissingSatuSehatVars,
+  isFirebaseConfigured,
   loadConfig,
 } from './config.js';
+import { createMidtransOrderUpdater } from './firebase/firestoreClient.js';
 import { createRequireAppKey } from './middleware/requireAppKey.js';
 import { createSnapClientFactory } from './midtrans/midtransClient.js';
 import { createMidtransRouter } from './midtrans/routes.js';
@@ -22,6 +24,10 @@ export function createApp(options = {}) {
 
   const getSnapClient =
     options.getSnapClient || createSnapClientFactory(config.midtrans);
+
+  const onMidtransNotification =
+    options.onMidtransNotification ||
+    createMidtransOrderUpdater({ firebaseConfig: config.firebase });
 
   const app = express();
   app.use(cors());
@@ -47,6 +53,9 @@ export function createApp(options = {}) {
         isProduction: config.midtrans.isProduction,
         configured: getMissingMidtransVars(config.midtrans).length === 0,
       },
+      firebase: {
+        configured: isFirebaseConfigured(config.firebase),
+      },
     });
   });
 
@@ -59,6 +68,8 @@ export function createApp(options = {}) {
     createMidtransRouter({
       midtransConfig: config.midtrans,
       getSnapClient,
+      requireAppKey,
+      onNotification: onMidtransNotification,
     })
   );
 

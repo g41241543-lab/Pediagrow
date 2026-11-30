@@ -1,1 +1,0 @@
-// #tab detail pasien

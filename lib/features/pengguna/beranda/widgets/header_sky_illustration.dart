@@ -243,7 +243,8 @@ class _HeaderSkyIllustrationState extends State<HeaderSkyIllustration>
     final topSafe = MediaQuery.paddingOf(context).top;
 
     return IgnorePointer(
-      child: Stack(
+      child: RepaintBoundary(
+        child: Stack(
         clipBehavior: Clip.none,
         children: [
           // Background gradient jika diaktifkan di dalam widget
@@ -512,6 +513,7 @@ class _HeaderSkyIllustrationState extends State<HeaderSkyIllustration>
             },
           ),
         ],
+        ),
       ),
     );
   }

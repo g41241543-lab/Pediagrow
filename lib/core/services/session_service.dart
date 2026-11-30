@@ -395,9 +395,8 @@ class SessionService {
           );
         }
 
-        // Sesi valid (< 30 hari): Muat user & anak
+        // Sesi valid (< 30 hari): Muat user & anak (ChildService sudah dipanggil di UserService.init)
         await UserService().init();
-        await ChildService().loadChildrenForCurrentUser();
 
         // Pulihkan role & user aktif push notifikasi
         LocalPushService().setActiveUser(
