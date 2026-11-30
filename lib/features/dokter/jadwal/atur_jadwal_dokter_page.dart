@@ -109,7 +109,7 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
 
 
-  static const Color _primaryBlue = Color(0xFF0284C7);
+  static const Color _primaryBlue = Color(0xFF3985E7);
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
@@ -467,9 +467,9 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
                   color: _isDark
 
-                      ? const Color(0xFF1E293B)
+                      ? const Color(0xFF3985E7).withValues(alpha: 0.15)
 
-                      : const Color(0xFFEFF6FF),
+                      : const Color(0xFFECF6FF),
 
                   borderRadius: BorderRadius.circular(12),
 
@@ -477,9 +477,9 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
                     color: _isDark
 
-                        ? const Color(0xFF334155)
+                        ? const Color(0xFF3985E7).withValues(alpha: 0.3)
 
-                        : const Color(0xFFBAE6FD),
+                        : const Color(0xFF3985E7).withValues(alpha: 0.3),
 
                   ),
 
@@ -515,7 +515,7 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
                               ? const Color(0xFF93C5FD)
 
-                              : const Color(0xFF0369A1),
+                              : _primaryBlue,
 
                         ),
 
@@ -623,7 +623,9 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
           color: isDayActive
 
-              ? (_isDark ? const Color(0xFF334155) : const Color(0xFFBAE6FD))
+              ? (_isDark
+                  ? _primaryBlue.withValues(alpha: 0.4)
+                  : _primaryBlue.withValues(alpha: 0.35))
 
               : _borderColor,
 
@@ -712,6 +714,20 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
                   value: isDayActive,
 
                   activeThumbColor: _primaryBlue,
+
+                  activeTrackColor: _primaryBlue.withValues(alpha: 0.5),
+
+                  inactiveThumbColor: _isDark
+
+                      ? const Color(0xFF8696A0)
+
+                      : const Color(0xFFFFFFFF),
+
+                  inactiveTrackColor: _isDark
+
+                      ? const Color(0xFF2C363D)
+
+                      : const Color(0xFF8696A0),
 
                   onChanged: (val) {
 
@@ -2247,6 +2263,20 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
                         value: isSeharian,
 
                         activeThumbColor: _primaryBlue,
+
+                        activeTrackColor: _primaryBlue.withValues(alpha: 0.5),
+
+                        inactiveThumbColor: _isDark
+
+                            ? const Color(0xFF8696A0)
+
+                            : const Color(0xFFFFFFFF),
+
+                        inactiveTrackColor: _isDark
+
+                            ? const Color(0xFF2C363D)
+
+                            : const Color(0xFF8696A0),
 
                         onChanged: (val) =>
 
