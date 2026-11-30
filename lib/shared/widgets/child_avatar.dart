@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/services/child_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../models/child_model.dart';
+import 'child_live_avatar.dart';
 
 /// Reusable Widget Avatar Anak Resmi PediaGrow
 ///
@@ -132,50 +133,79 @@ class ChildAvatar extends StatelessWidget {
       ),
     );
 
-    String? effectivePhotoUrl = (photoUrl ?? child?.photoUrl)?.trim();
-    if (effectivePhotoUrl == null || effectivePhotoUrl.isEmpty) {
-      effectivePhotoUrl = _resolveFromChildService(childId, childName, child);
-    }
+    return ValueListenableBuilder<List<ChildModel>>(
+      valueListenable: ChildService().childrenNotifier,
+      builder: (context, liveChildren, _) {
+        String? effectivePhotoUrl = (photoUrl ?? child?.photoUrl)?.trim();
+        if (effectivePhotoUrl == null || effectivePhotoUrl.isEmpty) {
+          effectivePhotoUrl = _resolveFromChildService(childId, childName, child, liveChildren);
+        }
 
-    if (effectivePhotoUrl != null && effectivePhotoUrl.isNotEmpty) {
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: effectiveBgColor,
-          shape: shape,
-          borderRadius: shape == BoxShape.circle
-              ? null
-              : (borderRadius ?? BorderRadius.circular(size * 0.25)),
-          border: border,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: StorageService.buildImageWidget(
-          effectivePhotoUrl,
-          fit: BoxFit.cover,
-          width: size,
-          height: size,
-          placeholder: defaultAvatar,
-          errorWidget: defaultAvatar,
-        ),
-      );
-    }
+        if (effectivePhotoUrl != null && effectivePhotoUrl.isNotEmpty) {
+          return Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: effectiveBgColor,
+              shape: shape,
+              borderRadius: shape == BoxShape.circle
+                  ? null
+                  : (borderRadius ?? BorderRadius.circular(size * 0.25)),
+              border: border,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: StorageService.buildImageWidget(
+              effectivePhotoUrl,
+              fit: BoxFit.cover,
+              width: size,
+              height: size,
+              placeholder: defaultAvatar,
+              errorWidget: defaultAvatar,
+            ),
+          );
+        }
 
-    return defaultAvatar;
+        return defaultAvatar;
+      },
+    );
   }
 
-  /// Helper untuk mencari foto profil anak dari ChildService secara cerdas
-  static String? _resolveFromChildService(String? cid, String? cname, ChildModel? c) {
+  /// Helper untuk mencari foto profil anak dari ChildService / cache secara cerdas
+  static String? _resolveFromChildService(
+    String? cid,
+    String? cname,
+    ChildModel? c, [
+    List<ChildModel>? childrenList,
+  ]) {
     try {
       final targetId = (cid ?? c?.id)?.trim();
-      final targetName = (cname ?? c?.name)?.trim().toLowerCase();
-      final all = ChildService().children;
+      final rawName = (cname ?? c?.name)?.trim();
+      final cleanName = ChildLiveAvatar.cleanChildName(rawName).toLowerCase();
+
+      // Cek cache memori terlebih dahulu
+      if (targetId != null && targetId.isNotEmpty) {
+        final cached = ChildLiveAvatar.getCachedPhoto('id:$targetId');
+        if (cached != null && cached.isNotEmpty) return cached;
+      }
+      if (cleanName.isNotEmpty) {
+        final cached = ChildLiveAvatar.getCachedPhoto('name:$cleanName');
+        if (cached != null && cached.isNotEmpty) return cached;
+      }
+      if (rawName != null && rawName.isNotEmpty) {
+        final cached = ChildLiveAvatar.getCachedPhoto('name:${rawName.toLowerCase()}');
+        if (cached != null && cached.isNotEmpty) return cached;
+      }
+
+      final all = childrenList ?? ChildService().children;
       ChildModel? found;
       if (targetId != null && targetId.isNotEmpty) {
         found = all.where((item) => item.id == targetId).firstOrNull;
       }
-      if (found == null && targetName != null && targetName.isNotEmpty) {
-        found = all.where((item) => item.name.trim().toLowerCase() == targetName).firstOrNull;
+      if (found == null && cleanName.isNotEmpty) {
+        found = all.where((item) {
+          final itemName = item.name.trim().toLowerCase();
+          return itemName == cleanName || (rawName != null && itemName == rawName.toLowerCase());
+        }).firstOrNull;
       }
       if (found?.photoUrl != null && found!.photoUrl!.trim().isNotEmpty) {
         return found.photoUrl!.trim();

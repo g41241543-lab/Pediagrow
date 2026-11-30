@@ -368,55 +368,63 @@ class _PilihAnakPageState extends State<PilihAnakPage>
     );
   }
 
-  /// Menampilkan daftar profil anak
+  /// Menampilkan daftar profil anak secara reaktif
   Widget _buildChildrenList() {
-    if (_childList.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ValueListenableBuilder<List<ChildModel>>(
+      valueListenable: ChildService().childrenNotifier,
+      builder: (context, liveChildren, _) {
+        final currentList = (widget.children != null && widget.children!.isNotEmpty)
+            ? widget.children!
+            : (liveChildren.isNotEmpty ? liveChildren : _childList);
 
-    // Kondisi 1 Anak: Cukup 1 profil tanpa divider
-    if (_childList.length == 1) {
-      return _buildChildRow(_childList.first);
-    }
+        if (currentList.isEmpty) {
+          return const SizedBox.shrink();
+        }
 
-    // Kondisi 2 Anak: 2 profil dengan divider di antara profil (Sesuai Gambar)
-    if (_childList.length == 2) {
-      final isDark = Theme.of(context).brightness == Brightness.dark;
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildChildRow(_childList[0]),
-          Container(
-            width: double.infinity,
-            height: 1,
-            color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
-          ),
-          _buildChildRow(_childList[1]),
-        ],
-      );
-    }
+        // Kondisi 1 Anak: Cukup 1 profil tanpa divider
+        if (currentList.length == 1) {
+          return _buildChildRow(currentList.first);
+        }
 
-    // Kondisi >2 Anak: Area daftar anak scrollable secara vertikal,
-    // ukuran dan posisi card tetap stabil di bagian bawah
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 250),
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.zero,
-        itemCount: _childList.length,
-        separatorBuilder: (context, index) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          return Container(
-            width: double.infinity,
-            height: 1,
-            color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+        // Kondisi 2 Anak: 2 profil dengan divider di antara profil (Sesuai Gambar)
+        if (currentList.length == 2) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildChildRow(currentList[0]),
+              Container(
+                width: double.infinity,
+                height: 1,
+                color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+              ),
+              _buildChildRow(currentList[1]),
+            ],
           );
-        },
-        itemBuilder: (context, index) {
-          return _buildChildRow(_childList[index]);
-        },
-      ),
+        }
+
+        // Kondisi >2 Anak: Area daftar anak scrollable secara vertikal,
+        // ukuran dan posisi card tetap stabil di bagian bawah
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 250),
+          child: ListView.separated(
+            shrinkWrap: true,
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: currentList.length,
+            separatorBuilder: (context, index) {
+              return Container(
+                width: double.infinity,
+                height: 1,
+                color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+              );
+            },
+            itemBuilder: (context, index) {
+              return _buildChildRow(currentList[index]);
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -466,7 +474,9 @@ class _PilihAnakPageState extends State<PilihAnakPage>
                         style: GoogleFonts.lato(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
+                          color: isDark
+                              ? const Color(0xFFE9EDEF)
+                              : colorTextBlack,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -478,7 +488,9 @@ class _PilihAnakPageState extends State<PilihAnakPage>
                         style: GoogleFonts.lato(
                           fontSize: 18,
                           fontWeight: FontWeight.normal,
-                          color: isDark ? const Color(0xFFD1D7DB) : colorTextBlack,
+                          color: isDark
+                              ? const Color(0xFFD1D7DB)
+                              : colorTextBlack,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -492,13 +504,17 @@ class _PilihAnakPageState extends State<PilihAnakPage>
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF),
+                    color: isDark
+                        ? const Color(0xFF2C363D)
+                        : const Color(0xFFE9EDEF),
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Icon(
                       Icons.chevron_right_rounded,
-                      color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A2228),
+                      color: isDark
+                          ? const Color(0xFFE9EDEF)
+                          : const Color(0xFF1A2228),
                       size: 20,
                     ),
                   ),

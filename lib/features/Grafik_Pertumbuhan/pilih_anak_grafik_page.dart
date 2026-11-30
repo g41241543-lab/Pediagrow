@@ -239,7 +239,9 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1A2228) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        border: isDark ? const Border(top: BorderSide(color: Color(0xFF2C363D))) : null,
+        border: isDark
+            ? const Border(top: BorderSide(color: Color(0xFF2C363D)))
+            : null,
         boxShadow: const [
           BoxShadow(
             color: Color(0x33000000),
@@ -320,45 +322,54 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
   }
 
   Widget _buildChildrenList(bool isDark) {
-    if (_childList.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    return ValueListenableBuilder<List<ChildModel>>(
+      valueListenable: ChildService().childrenNotifier,
+      builder: (context, liveChildren, _) {
+        final currentList = (widget.children != null && widget.children!.isNotEmpty)
+            ? widget.children!
+            : (liveChildren.isNotEmpty ? liveChildren : _childList);
 
-    if (_childList.length == 1) {
-      return _buildChildRow(_childList.first, isDark);
-    }
+        if (currentList.isEmpty) {
+          return const SizedBox.shrink();
+        }
 
-    if (_childList.length == 2) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildChildRow(_childList[0], isDark),
-          Container(
-            width: double.infinity,
-            height: 1,
-            color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+        if (currentList.length == 1) {
+          return _buildChildRow(currentList.first, isDark);
+        }
+
+        if (currentList.length == 2) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildChildRow(currentList[0], isDark),
+              Container(
+                width: double.infinity,
+                height: 1,
+                color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+              ),
+              _buildChildRow(currentList[1], isDark),
+            ],
+          );
+        }
+
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 280),
+          child: ListView.separated(
+            shrinkWrap: true,
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: currentList.length,
+            separatorBuilder: (context, index) => Container(
+              width: double.infinity,
+              height: 1,
+              color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+            ),
+            itemBuilder: (context, index) {
+              return _buildChildRow(currentList[index], isDark);
+            },
           ),
-          _buildChildRow(_childList[1], isDark),
-        ],
-      );
-    }
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 280),
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.zero,
-        itemCount: _childList.length,
-        separatorBuilder: (context, index) => Container(
-          width: double.infinity,
-          height: 1,
-          color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
-        ),
-        itemBuilder: (context, index) {
-          return _buildChildRow(_childList[index], isDark);
-        },
-      ),
+        );
+      },
     );
   }
 
@@ -404,7 +415,9 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
                         style: GoogleFonts.lato(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
+                          color: isDark
+                              ? const Color(0xFFE9EDEF)
+                              : colorTextBlack,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -415,7 +428,9 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
                         style: GoogleFonts.lato(
                           fontSize: 15,
                           fontWeight: FontWeight.normal,
-                          color: isDark ? const Color(0xFFD1D7DB) : const Color(0xFF2C363D),
+                          color: isDark
+                              ? const Color(0xFFD1D7DB)
+                              : const Color(0xFF2C363D),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -429,7 +444,9 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
                   padding: const EdgeInsets.only(left: 8.0),
                   child: Icon(
                     Icons.chevron_right_rounded,
-                    color: isDark ? const Color(0xFF8696A0) : const Color(0xFF7F7F7F),
+                    color: isDark
+                        ? const Color(0xFF8696A0)
+                        : const Color(0xFF7F7F7F),
                     size: 26,
                   ),
                 ),

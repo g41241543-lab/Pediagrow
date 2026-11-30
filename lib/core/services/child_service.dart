@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../models/child_model.dart';
+import '../../shared/widgets/child_live_avatar.dart';
 import 'storage_service.dart';
 import 'user_service.dart';
 
@@ -120,6 +121,13 @@ class ChildService {
 
 
 
+      // Perbarui cache foto secara otomatis untuk semua anak yang dimuat
+      for (final c in loadedChildren) {
+        if (c.photoUrl != null && c.photoUrl!.trim().isNotEmpty) {
+          ChildLiveAvatar.updateCache(c.id, c.name, c.photoUrl);
+        }
+      }
+
       childrenNotifier.value = loadedChildren;
 
       if (loadedChildren.isNotEmpty) {
@@ -185,6 +193,11 @@ class ChildService {
         ..add(savedChild);
       childrenNotifier.value = updatedList;
 
+      // Perbarui cache foto secara instan
+      if (savedChild.photoUrl != null && savedChild.photoUrl!.trim().isNotEmpty) {
+        ChildLiveAvatar.updateCache(savedChild.id, savedChild.name, savedChild.photoUrl);
+      }
+
       // Otomatis jadikan anak yang baru diinput ini sebagai yang aktif
       activeChildNotifier.value = savedChild;
 
@@ -225,6 +238,9 @@ class ChildService {
         activeChildNotifier.value = childToSave;
       }
     }
+
+    // Perbarui cache foto instan (by ID dan name)
+    ChildLiveAvatar.updateCache(childToSave.id, childToSave.name, childToSave.photoUrl);
 
     final db = _db;
     if (db == null) return;

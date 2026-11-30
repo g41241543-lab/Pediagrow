@@ -592,8 +592,7 @@ class _ProfilIbuPageState extends State<ProfilIbuPage> {
           ValueListenableBuilder<UserModel>(
             valueListenable: UserService().currentUserNotifier,
             builder: (context, user, _) {
-              final imageProvider = StorageService.buildImageProvider(user.avatarPath);
-              final hasCustom = imageProvider != null;
+              final hasCustom = user.avatarPath != null && user.avatarPath!.trim().isNotEmpty;
 
               return GestureDetector(
                 onTap: _showImagePickerOptions,
@@ -610,15 +609,25 @@ class _ProfilIbuPageState extends State<ProfilIbuPage> {
                            color: isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF),
                            width: 2,
                         ),
-                        image: hasCustom
-                            ? DecorationImage(
-                                image: imageProvider,
-                                fit: BoxFit.cover,
-                              )
-                            : null,
                       ),
+                      clipBehavior: Clip.antiAlias,
                       child: hasCustom
-                          ? null
+                          ? StorageService.buildImageWidget(
+                              user.avatarPath,
+                              width: 96,
+                              height: 96,
+                              fit: BoxFit.cover,
+                              placeholder: Icon(
+                                Icons.person_rounded,
+                                size: 54,
+                                color: isDark ? const Color(0xFF667781) : const Color(0xFF8696A0),
+                              ),
+                              errorWidget: Icon(
+                                Icons.person_rounded,
+                                size: 54,
+                                color: isDark ? const Color(0xFF667781) : const Color(0xFF8696A0),
+                              ),
+                            )
                           : Icon(
                               Icons.person_rounded,
                               size: 54,

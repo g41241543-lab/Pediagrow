@@ -381,51 +381,60 @@ class _PilihAnakPageState extends State<PilihAnakPage>
     );
   }
 
-  /// Menampilkan daftar profil anak
+  /// Menampilkan daftar profil anak secara reaktif
   Widget _buildChildrenList(bool isDark) {
-    if (_childList.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    return ValueListenableBuilder<List<ChildModel>>(
+      valueListenable: ChildService().childrenNotifier,
+      builder: (context, liveChildren, _) {
+        final currentList = (widget.children != null && widget.children!.isNotEmpty)
+            ? widget.children!
+            : (liveChildren.isNotEmpty ? liveChildren : _childList);
 
-    // Kondisi 1 Anak: Cukup 1 profil tanpa divider
-    if (_childList.length == 1) {
-      return _buildChildRow(_childList.first, isDark);
-    }
+        if (currentList.isEmpty) {
+          return const SizedBox.shrink();
+        }
 
-    // Kondisi 2 Anak: 2 profil dengan divider di antara profil (Sesuai Gambar)
-    if (_childList.length == 2) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildChildRow(_childList[0], isDark),
-          Container(
-            width: double.infinity,
-            height: 1,
-            color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+        // Kondisi 1 Anak: Cukup 1 profil tanpa divider
+        if (currentList.length == 1) {
+          return _buildChildRow(currentList.first, isDark);
+        }
+
+        // Kondisi 2 Anak: 2 profil dengan divider di antara profil (Sesuai Gambar)
+        if (currentList.length == 2) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildChildRow(currentList[0], isDark),
+              Container(
+                width: double.infinity,
+                height: 1,
+                color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+              ),
+              _buildChildRow(currentList[1], isDark),
+            ],
+          );
+        }
+
+        // Kondisi >2 Anak: Area daftar anak scrollable secara vertikal,
+        // ukuran dan posisi card tetap stabil di bagian bawah
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 250),
+          child: ListView.separated(
+            shrinkWrap: true,
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: currentList.length,
+            separatorBuilder: (context, index) => Container(
+              width: double.infinity,
+              height: 1,
+              color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+            ),
+            itemBuilder: (context, index) {
+              return _buildChildRow(currentList[index], isDark);
+            },
           ),
-          _buildChildRow(_childList[1], isDark),
-        ],
-      );
-    }
-
-    // Kondisi >2 Anak: Area daftar anak scrollable secara vertikal,
-    // ukuran dan posisi card tetap stabil di bagian bawah
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 250),
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.zero,
-        itemCount: _childList.length,
-        separatorBuilder: (context, index) => Container(
-          width: double.infinity,
-          height: 1,
-          color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
-        ),
-        itemBuilder: (context, index) {
-          return _buildChildRow(_childList[index], isDark);
-        },
-      ),
+        );
+      },
     );
   }
 

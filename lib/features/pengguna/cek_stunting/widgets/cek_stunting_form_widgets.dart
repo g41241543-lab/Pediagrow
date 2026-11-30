@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../models/child_model.dart';
 import '../../../../shared/widgets/child_avatar.dart';
+import '../../../../shared/widgets/child_live_avatar.dart';
 
 /// Palet warna terpadu untuk seluruh alur Cek Stunting PediaGrow.
 ///
@@ -642,7 +643,10 @@ class CekStuntingHeroSection extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        ChildAvatar(
+                        ChildLiveAvatar(
+                          child: child,
+                          childId: child?.id,
+                          childName: childName,
                           photoUrl: child?.photoUrl,
                           gender: gender,
                           size: 52,

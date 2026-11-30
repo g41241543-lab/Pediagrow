@@ -112,6 +112,11 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
   void _navigateTo(Widget page) async {
     final result = await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => page));
+    if (mounted && !_isLoggingOut) {
+      setState(() {
+        _currentUser = UserService().currentUser;
+      });
+    }
     if (result != null && mounted) {
       if (result is String && result.isNotEmpty) {
         _triggerSuccessBanner(message: result);
@@ -456,8 +461,7 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
     // Gunakan _currentUser (state lokal) bukan ValueListenableBuilder.
     // Dengan cara ini tampilan profil bisa "dibekukan" saat _isLoggingOut = true.
     final user = _currentUser;
-    final imageProvider = StorageService.buildImageProvider(user.avatarPath);
-    final hasPhoto = imageProvider != null;
+    final hasPhoto = user.avatarPath != null && user.avatarPath!.trim().isNotEmpty;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -471,16 +475,11 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
               Container(
                 width: 68,
                 height: 68,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFFE9EDEF),
-                  image: hasPhoto
-                      ? DecorationImage(
-                          image: imageProvider,
-                          fit: BoxFit.cover,
-                        )
-                      : null,
+                  color: Color(0xFFE9EDEF),
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: _isUploadingAvatar
                     ? const Center(
                         child: SizedBox(
@@ -493,7 +492,22 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
                         ),
                       )
                     : hasPhoto
-                        ? null
+                        ? StorageService.buildImageWidget(
+                            user.avatarPath,
+                            width: 68,
+                            height: 68,
+                            fit: BoxFit.cover,
+                            placeholder: const Icon(
+                              Icons.person,
+                              size: 40,
+                              color: Color(0xFF667781),
+                            ),
+                            errorWidget: const Icon(
+                              Icons.person,
+                              size: 40,
+                              color: Color(0xFF667781),
+                            ),
+                          )
                         : const Icon(
                             Icons.person,
                             size: 40,
