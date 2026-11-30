@@ -16,6 +16,7 @@ import '../../../shared/widgets/child_avatar.dart';
 import '../beranda/beranda_page.dart';
 import 'hapus_anak_dialog.dart';
 import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
+import '../../../shared/widgets/pedia_confirm_dialog.dart';
 
 /// Halaman Ubah Data Profil Anak PediaGrow.
 ///
@@ -290,105 +291,13 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
   }
 
   void _showExitConfirmationDialog() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogCtx) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          backgroundColor: isDark ? const Color(0xFF1A2228) : Colors.white,
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF78350F).withValues(alpha: 0.3)
-                        : const Color(0xFFFEF3C7),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.warning_amber_rounded,
-                      color: Color(0xFFD97706),
-                      size: 32,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Data yang belum disimpan akan hilang, yakin ingin keluar?',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.lato(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF0B1014),
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(dialogCtx).pop();
-                      Navigator.of(context).pop();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFEF4444),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: Text(
-                      'Ya, Kembali ke Beranda',
-                      style: GoogleFonts.lato(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(dialogCtx).pop(),
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(
-                        color: isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB),
-                      ),
-                      backgroundColor: isDark ? const Color(0xFF2C363D) : Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: Text(
-                      'Lanjutkan Mengubah Profil',
-                      style: GoogleFonts.lato(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF2C363D),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    PediaConfirmDialog.show(
+      context,
+      title: 'Data Belum Tersimpan',
+      message: 'Perubahan yang belum disimpan akan hilang. Apakah Anda yakin ingin keluar?',
+      cancelText: 'Batal',
+      confirmText: 'Keluar',
+      onConfirm: () => Navigator.of(context).pop(),
     );
   }
 

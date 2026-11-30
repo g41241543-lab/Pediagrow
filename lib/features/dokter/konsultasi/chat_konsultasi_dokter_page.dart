@@ -18,6 +18,7 @@ import '../../../models/child_model.dart';
 import '../../../models/doctor_model.dart';
 import '../../../models/user_model.dart';
 import '../../../shared/widgets/child_live_avatar.dart';
+import '../../../shared/widgets/pedia_confirm_dialog.dart';
 import '../../../shared/widgets/pesan_cepat_widget.dart';
 import 'buat_resume_medis_dokter_page.dart';
 
@@ -85,12 +86,18 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
   static const Color colorEndRed = Color(0xFFE53E3E);
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
-  Color get colorWhite => _isDark ? const Color(0xFF1A2228) : const Color(0xFFFFFFFF);
-  Color get colorSoftBlue => _isDark ? const Color(0xFF1E293B) : const Color(0xFFEBF5FF);
-  Color get colorSoftGrey => _isDark ? const Color(0xFF2C363D) : const Color(0xFFF8FAFC);
-  Color get colorTextPrimary => _isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A202C);
-  Color get colorTextSecondary => _isDark ? const Color(0xFF8696A0) : const Color(0xFF718096);
-  Color get colorBorder => _isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
+  Color get colorWhite =>
+      _isDark ? const Color(0xFF1A2228) : const Color(0xFFFFFFFF);
+  Color get colorSoftBlue =>
+      _isDark ? const Color(0xFF1E293B) : const Color(0xFFEBF5FF);
+  Color get colorSoftGrey =>
+      _isDark ? const Color(0xFF2C363D) : const Color(0xFFF8FAFC);
+  Color get colorTextPrimary =>
+      _isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A202C);
+  Color get colorTextSecondary =>
+      _isDark ? const Color(0xFF8696A0) : const Color(0xFF718096);
+  Color get colorBorder =>
+      _isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
 
   final TextEditingController _textController = TextEditingController();
   final FocusNode _inputFocusNode = FocusNode();
@@ -253,10 +260,10 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
       String? targetUserId = widget.parentUser?.id.isNotEmpty == true
           ? widget.parentUser!.id
           : (widget.booking?.userId?.isNotEmpty == true
-              ? widget.booking!.userId
-              : (widget.child?.ownerId.isNotEmpty == true
-                  ? widget.child!.ownerId
-                  : null));
+                ? widget.booking!.userId
+                : (widget.child?.ownerId.isNotEmpty == true
+                      ? widget.child!.ownerId
+                      : null));
 
       // 2. Jika belum ada targetUserId tapi ada sessionId, cari dari consultation_sessions
       if ((targetUserId == null || targetUserId.isEmpty) &&
@@ -309,7 +316,8 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
             .get();
         if (userDoc.exists && userDoc.data() != null && mounted) {
           final uData = userDoc.data()!;
-          final realName = (uData['name'] as String?)?.trim() ??
+          final realName =
+              (uData['name'] as String?)?.trim() ??
               (uData['displayName'] as String?)?.trim() ??
               (uData['username'] as String?)?.trim();
           if (realName != null &&
@@ -516,7 +524,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: _isDark ? const Color(0xFF334155) : const Color(0xFFD1D7DB),
+                    color: _isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFD1D7DB),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -526,7 +536,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
                   style: GoogleFonts.lato(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: _isDark ? const Color(0xFFE9EDEF) : const Color(0xFF0B1014),
+                    color: _isDark
+                        ? const Color(0xFFE9EDEF)
+                        : const Color(0xFF0B1014),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -534,7 +546,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: _isDark ? const Color(0xFF2C363D) : const Color(0xFFECF6FF),
+                      color: _isDark
+                          ? const Color(0xFF2C363D)
+                          : const Color(0xFFECF6FF),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(
@@ -548,7 +562,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
                     style: GoogleFonts.lato(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: _isDark ? const Color(0xFFE9EDEF) : const Color(0xFF0B1014),
+                      color: _isDark
+                          ? const Color(0xFFE9EDEF)
+                          : const Color(0xFF0B1014),
                     ),
                   ),
                   onTap: () {
@@ -561,7 +577,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: _isDark ? const Color(0xFF2C363D) : const Color(0xFFECF6FF),
+                      color: _isDark
+                          ? const Color(0xFF2C363D)
+                          : const Color(0xFFECF6FF),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(
@@ -575,7 +593,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
                     style: GoogleFonts.lato(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: _isDark ? const Color(0xFFE9EDEF) : const Color(0xFF0B1014),
+                      color: _isDark
+                          ? const Color(0xFFE9EDEF)
+                          : const Color(0xFF0B1014),
                     ),
                   ),
                   onTap: () {
@@ -719,7 +739,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: _isDark ? const Color(0xFF334155) : const Color(0xFFD1D7DB),
+                    color: _isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFD1D7DB),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -898,140 +920,26 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
 
   // Dialog Konfirmasi Akhiri Konsultasi -> Mengarahkan ke Buat Resume Medis
   Future<void> _onAkhiriKonsultasiPressed() async {
-    final shouldEnd = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) {
-        return Container(
-          decoration: BoxDecoration(
-            color: _isDark ? const Color(0xFF1A2228) : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Ikon Peringatan Segitiga Merah dalam Lingkaran Soft Red
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: _isDark ? const Color(0xFF450A0A) : const Color(0xFFFFECEC),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.warning_amber_rounded,
-                      color: Color(0xFFE53E3E),
-                      size: 32,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // Judul
-                Text(
-                  'Akhiri Konsultasi ini?',
-                  style: GoogleFonts.lato(
-                    fontSize: 18.5,
-                    fontWeight: FontWeight.bold,
-                    color: _isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A202C),
-                    letterSpacing: -0.2,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 10),
-
-                // Deskripsi
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    'Setelah konsultasi diakhiri, Anda akan langsung diarahkan ke halaman pembuatan Resume Medis untuk pasien anak ini.',
-                    style: GoogleFonts.lato(
-                      fontSize: 14,
-                      color: _isDark ? const Color(0xFF8696A0) : const Color(0xFF4A5568),
-                      height: 1.4,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Tombol Batal & Ya, Akhiri
-                Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF),
-                            foregroundColor: _isDark ? const Color(0xFFE9EDEF) : const Color(0xFF718096),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(
-                            'Batal',
-                            style: GoogleFonts.lato(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFE53E3E),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(
-                            'Ya, Akhiri',
-                            style: GoogleFonts.lato(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    final shouldEnd = await PediaConfirmDialog.show(
+      context,
+      title: 'Akhiri Konsultasi',
+      message:
+          'Apakah Anda yakin ingin mengakhiri sesi konsultasi ini dan membuat Resume Medis?',
+      cancelText: 'Batal',
+      confirmText: 'Akhiri',
     );
 
     if (shouldEnd == true && mounted) {
       // Jika ada sesi Firestore, tandai sebagai selesai
       if (widget.sessionId != null && widget.sessionId!.isNotEmpty) {
         _sessionEndedByUs = true; // kita yang mengakhiri
-        KonsultasiService.instance.akhiriSesi(
-          widget.sessionId!,
-        );
+        KonsultasiService.instance.akhiriSesi(widget.sessionId!);
       }
 
       // Tandai booking sebagai selesai agar langsung hilang dari antrean aktif
       final activeChild = widget.child;
-      final targetBooking = widget.booking ??
+      final targetBooking =
+          widget.booking ??
           BookingService().bookings.where((b) {
             if (activeChild == null) return false;
             return (b.child.id.isNotEmpty && b.child.id == activeChild.id) ||
@@ -1039,10 +947,7 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
                     activeChild.name.toLowerCase().trim();
           }).firstOrNull;
       if (targetBooking != null) {
-        BookingService().updateBookingStatus(
-          targetBooking.id,
-          'Selesai',
-        );
+        BookingService().updateBookingStatus(targetBooking.id, 'Selesai');
       }
 
       // Navigasi ke halaman Buat Resume Medis Dokter menggantikan ruang chat
@@ -1115,7 +1020,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
             Icon(
               Icons.lock_clock_rounded,
               size: 16,
-              color: _isDark ? const Color(0xFF8696A0) : const Color(0xFF667781),
+              color: _isDark
+                  ? const Color(0xFF8696A0)
+                  : const Color(0xFF667781),
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -1124,7 +1031,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
                 style: GoogleFonts.lato(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: _isDark ? const Color(0xFF8696A0) : const Color(0xFF667781),
+                  color: _isDark
+                      ? const Color(0xFF8696A0)
+                      : const Color(0xFF667781),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -1896,7 +1805,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
         color: colorWhite,
         boxShadow: [
           BoxShadow(
-            color: _isDark ? Colors.black.withValues(alpha: 0.3) : const Color(0x08000000),
+            color: _isDark
+                ? Colors.black.withValues(alpha: 0.3)
+                : const Color(0x08000000),
             blurRadius: 8,
             offset: const Offset(0, -2),
           ),
@@ -1973,7 +1884,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: _isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                    color: _isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFE2E8F0),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -2257,7 +2170,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
               Icons.add,
               color: isActive
                   ? colorPrimaryBlue
-                  : (_isDark ? const Color(0xFF667781) : const Color(0xFF8696A0)),
+                  : (_isDark
+                        ? const Color(0xFF667781)
+                        : const Color(0xFF8696A0)),
               size: 22,
             ),
           ),
