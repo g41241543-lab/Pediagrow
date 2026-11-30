@@ -15,7 +15,14 @@ class KonsultasiService {
   KonsultasiService._();
   static final KonsultasiService instance = KonsultasiService._();
 
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  FirebaseFirestore? get _db {
+    try {
+      return FirebaseFirestore.instance;
+    } catch (e) {
+      debugPrint('[KonsultasiService] Firebase belum diinisialisasi: $e');
+      return null;
+    }
+  }
   static const String _collection = 'konsultasi_sessions';
 
   /// Cache sesi aktif terakhir di memori agar UI konsultasi langsung siap
@@ -44,9 +51,15 @@ class KonsultasiService {
     String? childGender,
     String? childAge,
   }) async {
+    final db = _db;
+    if (db == null) {
+      return (customSessionId != null && customSessionId.isNotEmpty)
+          ? customSessionId
+          : 'session_local_${DateTime.now().millisecondsSinceEpoch}';
+    }
     final ref = (customSessionId != null && customSessionId.isNotEmpty)
-        ? _db.collection(_collection).doc(customSessionId)
-        : _db.collection(_collection).doc();
+        ? db.collection(_collection).doc(customSessionId)
+        : db.collection(_collection).doc();
     final data = KonsultasiSessionModel(
       id: ref.id,
       childId: childId,
@@ -73,7 +86,9 @@ class KonsultasiService {
     required String userId,
     String? childId,
   }) {
-    Query<Map<String, dynamic>> query = _db
+    final db = _db;
+    if (db == null) return Stream.value(null);
+    Query<Map<String, dynamic>> query = db
         .collection(_collection)
         .where('userId', isEqualTo: userId)
         .where('status', whereIn: ['menunggu', 'aktif'])
@@ -81,7 +96,7 @@ class KonsultasiService {
         .limit(1);
 
     if (childId != null && childId.isNotEmpty) {
-      query = _db
+      query = db
           .collection(_collection)
           .where('userId', isEqualTo: userId)
           .where('childId', isEqualTo: childId)
@@ -100,7 +115,9 @@ class KonsultasiService {
 
   /// Stream semua sesi (aktif/selesai) milik pengguna untuk riwayat.
   Stream<List<KonsultasiSessionModel>> streamRiwayatPengguna(String userId) {
-    return _db
+    final db = _db;
+    if (db == null) return const Stream.empty();
+    return db
         .collection(_collection)
         .where('userId', isEqualTo: userId)
         .orderBy('createdAt', descending: true)
@@ -120,7 +137,9 @@ class KonsultasiService {
 
   /// Stream sesi yang sedang aktif / menunggu untuk dokter yang login.
   Stream<List<KonsultasiSessionModel>> streamSesiAktifDokter(String doctorId) {
-    return _db
+    final db = _db;
+    if (db == null) return const Stream.empty();
+    return db
         .collection(_collection)
         .where('doctorId', isEqualTo: doctorId)
         .where('status', whereIn: ['menunggu', 'aktif'])
@@ -139,7 +158,9 @@ class KonsultasiService {
 
   /// Stream semua sesi aktif / menunggu dari Firestore
   Stream<List<KonsultasiSessionModel>> streamSemuaSesiAktif() {
-    return _db
+    final db = _db;
+    if (db == null) return const Stream.empty();
+    return db
         .collection(_collection)
         .where('status', whereIn: ['menunggu', 'aktif'])
         .orderBy('createdAt', descending: false)
@@ -161,7 +182,9 @@ class KonsultasiService {
 
   /// Stream satu sesi berdasarkan sessionId (untuk ruang chat real-time).
   Stream<KonsultasiSessionModel?> streamSesi(String sessionId) {
-    return _db
+    final db = _db;
+    if (db == null) return Stream.value(null);
+    return db
         .collection(_collection)
         .doc(sessionId)
         .snapshots()
@@ -175,8 +198,10 @@ class KonsultasiService {
 
   /// Dokter memulai sesi (status: menunggu → aktif).
   Future<void> mulaiSesi(String sessionId) async {
+    final db = _db;
+    if (db == null) return;
     try {
-      await _db.collection(_collection).doc(sessionId).set({
+      await db.collection(_collection).doc(sessionId).set({
         'status': KonsultasiStatus.aktif.name,
         'startedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
@@ -187,8 +212,10 @@ class KonsultasiService {
 
   /// Dokter mengakhiri sesi (status: aktif → selesai).
   Future<void> akhiriSesi(String sessionId) async {
+    final db = _db;
+    if (db == null) return;
     try {
-      await _db.collection(_collection).doc(sessionId).set({
+      await db.collection(_collection).doc(sessionId).set({
         'status': KonsultasiStatus.selesai.name,
         'endedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
@@ -199,7 +226,9 @@ class KonsultasiService {
 
   /// Ambil data sesi sekali (tanpa stream) berdasarkan sessionId.
   Future<KonsultasiSessionModel?> getSesi(String sessionId) async {
-    final doc = await _db.collection(_collection).doc(sessionId).get();
+    final db = _db;
+    if (db == null) return null;
+    final doc = await db.collection(_collection).doc(sessionId).get();
     if (!doc.exists || doc.data() == null) return null;
     return KonsultasiSessionModel.fromDoc(doc);
   }

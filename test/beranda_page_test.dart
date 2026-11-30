@@ -5,15 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pediagrow/core/services/booking_service.dart';
+import 'package:pediagrow/core/services/child_service.dart';
 import 'package:pediagrow/core/services/notification_service.dart';
 import 'package:pediagrow/features/pengguna/beranda/beranda_page.dart';
 import 'package:pediagrow/features/pengguna/cek_stunting/widgets/pego_robot_widget.dart';
-import 'package:pediagrow/features/pengguna/profil/profil_ibu_page.dart';
+import 'package:pediagrow/features/pengguna/profil_anak/ubah_anak_page.dart';
+import 'package:pediagrow/models/child_model.dart';
 
 void main() {
   tearDown(() {
     BookingService().dispose();
     NotificationService().dispose();
+    ChildService().clear();
   });
 
   testWidgets('BerandaPage verification: text, card widths, and images', (
@@ -163,44 +166,38 @@ void main() {
     expect(footerFinder, findsOneWidget);
   });
 
-  testWidgets('BerandaPage shows Lengkapi Profil Ibu banner and navigates to ProfilIbuPage', (WidgetTester tester) async {
+  testWidgets('BerandaPage shows No KK warning banner and navigates to UbahAnakPage', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    await ChildService().addChild(
+      const ChildModel(id: 'test-child-1', name: 'Bayi Uji'),
+    );
+
     await tester.pumpWidget(
       const MaterialApp(
-        home: BerandaPage(showLengkapiProfilBanner: true),
+        home: BerandaPage(),
       ),
     );
 
-    // 1. Initial pump runs post frame callback which sets up Future.delayed(200ms)
+    // 1. Initial pump + advance animations without pumpAndSettle (repeating sky backdrop)
     await tester.pump();
-    // 2. Advance time past the 200ms delay so setState(_isLengkapiProfilBannerVisible = true) fires
-    await tester.pump(const Duration(milliseconds: 250));
-    // 3. Advance time past the 250ms AnimatedPositioned animation curve so banner is on screen
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
     // Verify banner text is present
-    expect(find.text('Silahkan lengkapi profil ibu'), findsOneWidget);
-
-    // Verify '>' icon button is present in banner
-    expect(
-      find.descendant(
-        of: find.byType(AnimatedPositioned),
-        matching: find.byIcon(Icons.chevron_right_rounded),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Lengkapi Nomor KK'), findsOneWidget);
+    expect(find.text('Lengkapi'), findsOneWidget);
 
     // Tap the banner
-    await tester.tap(find.text('Silahkan lengkapi profil ibu'));
+    await tester.tap(find.text('Lengkapi Nomor KK'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Verify navigation to ProfilIbuPage
-    expect(find.byType(ProfilIbuPage), findsOneWidget);
+    // Verify navigation to UbahAnakPage
+    expect(find.byType(UbahAnakPage), findsOneWidget);
   });
 }
 

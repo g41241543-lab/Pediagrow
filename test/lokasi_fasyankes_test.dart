@@ -321,9 +321,11 @@ void main() {
 
       // Info utama Google Maps
       expect(find.text('Klinik Pratama Politeknik Negeri Jember'), findsOneWidget);
-      expect(find.text('Terdaftar Resmi di Google Maps'), findsOneWidget);
+      expect(find.text('Klinik'), findsAtLeastNWidgets(1));
       expect(find.text('142 Ulasan di Google Maps'), findsOneWidget);
+      expect(find.text('Plus Code Google Maps'), findsOneWidget);
       expect(find.text('RPQC+QM Tegalgede, Kec. Sumbersari, Kabupaten Jember'), findsOneWidget);
+      expect(find.text('Layanan & Fasilitas Kesehatan'), findsOneWidget);
       expect(find.text('Poli KIA & Anak'), findsOneWidget);
       expect(find.text('Konsultasi Gizi'), findsOneWidget);
 

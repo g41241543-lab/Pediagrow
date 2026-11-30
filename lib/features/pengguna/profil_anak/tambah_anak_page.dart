@@ -251,7 +251,9 @@ class _TambahAnakPageState extends State<TambahAnakPage> {
   // CEK APAKAH FORM KOSONG
   // ---------------------------------------------------------------------------
   bool get _isFormEmpty {
-    return _namaController.text.trim().isEmpty &&
+    return _noKkController.text.trim().isEmpty &&
+        _nikController.text.trim().isEmpty &&
+        _namaController.text.trim().isEmpty &&
         _selectedBirthDate == null &&
         _selectedGender == null &&
         _fotoProfilPath == null &&

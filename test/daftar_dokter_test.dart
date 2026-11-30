@@ -30,11 +30,11 @@ void main() {
       // 2. Search bar verification
       expect(find.text('Cari nama dokter...'), findsOneWidget);
 
-      // 3. Verify doctor names from DoctorModel.dummyList
-      expect(find.text('dr. Ahmad Nuri, Sp. A'), findsOneWidget);
-      expect(find.text('dr. Ririn Esterina, Sp.A'), findsOneWidget);
+      // 3. Verify doctor names from DoctorService.defaultDoctors
+      expect(find.text('dr. Reny, Sp.A'), findsOneWidget);
+      expect(find.text('dr. Zaskia, Sp.A'), findsOneWidget);
       expect(find.text('Spesialis Anak'), findsWidgets);
-      expect(find.text('35 tahun pengalaman'), findsOneWidget);
+      expect(find.text('8 tahun pengalaman'), findsOneWidget);
 
       // 4. Verify Detail Dokter buttons
       expect(find.text('Detail Dokter'), findsWidgets);
@@ -45,7 +45,7 @@ void main() {
       expect(find.text('Beranda'), findsOneWidget);
       expect(find.text('Konsultasi'), findsOneWidget);
       expect(find.text('Riwayat Konsultasi'), findsOneWidget);
-      expect(find.text('Profil Ibu'), findsOneWidget);
+      expect(find.text('Profil'), findsOneWidget);
     },
   );
 
@@ -60,13 +60,13 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: DaftarDokterPage()));
     await tester.pumpAndSettle();
 
-    // Type query "Ririn"
-    await tester.enterText(find.byType(TextField), 'Ririn');
+    // Type query "Reny"
+    await tester.enterText(find.byType(TextField), 'Reny');
     await tester.pumpAndSettle();
 
-    // Only dr. Ririn Esterina should be visible
-    expect(find.text('dr. Ririn Esterina, Sp.A'), findsOneWidget);
-    expect(find.text('dr. Ahmad Nuri, Sp. A'), findsNothing);
+    // Only dr. Reny should be visible
+    expect(find.text('dr. Reny, Sp.A'), findsOneWidget);
+    expect(find.text('dr. Zaskia, Sp.A'), findsNothing);
 
     // Type non-existent query
     await tester.enterText(find.byType(TextField), 'DokterXYZ');
@@ -79,8 +79,8 @@ void main() {
     await tester.tap(find.text('Reset Pencarian'));
     await tester.pumpAndSettle();
 
-    expect(find.text('dr. Ahmad Nuri, Sp. A'), findsOneWidget);
-    expect(find.text('dr. Ririn Esterina, Sp.A'), findsOneWidget);
+    expect(find.text('dr. Reny, Sp.A'), findsOneWidget);
+    expect(find.text('dr. Zaskia, Sp.A'), findsOneWidget);
   });
 
   testWidgets(
@@ -94,38 +94,26 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: DaftarDokterPage()));
       await tester.pumpAndSettle();
 
-      // Tap first 'Detail Dokter' button
-      await tester.tap(find.text('Detail Dokter').first);
+      final detailDokter = find.text('Detail Dokter');
+      expect(detailDokter, findsWidgets);
+
+      await tester.tap(detailDokter.first);
       await tester.pumpAndSettle();
 
-      final detailDokter = find.text('Detail Dokter');
+      expect(
+        find.byType(ProfilDokterPage),
+        findsOneWidget,
+      );
 
-      // Dokter berasal dari Firestore dan ditentukan
-      // oleh Superadmin.
-      //
-      // Jika belum ada dokter, tidak ada tombol Detail Dokter.
-      // Jika sudah ada dokter, tombol tersebut digunakan
-      // untuk membuka ProfilDokterPage.
-      if (detailDokter.evaluate().isNotEmpty) {
-        await tester.tap(detailDokter.first);
+      expect(
+        find.text('Profil Dokter Anak'),
+        findsOneWidget,
+      );
 
-        await tester.pumpAndSettle();
-
-        expect(
-          find.byType(ProfilDokterPage),
-          findsOneWidget,
-        );
-
-        expect(
-          find.text('Profil Dokter Anak'),
-          findsOneWidget,
-        );
-
-        expect(
-          find.text('Booking Konsultasi'),
-          findsOneWidget,
-        );
-      }
+      expect(
+        find.text('Booking Konsultasi'),
+        findsOneWidget,
+      );
     },
   );
 }

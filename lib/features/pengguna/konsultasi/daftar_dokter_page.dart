@@ -324,44 +324,56 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
         tabs: [
           Tab(
             height: 48,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('Daftar Dokter'),
-                const SizedBox(width: 6),
-                ValueListenableBuilder<List<DoctorModel>>(
-                  valueListenable: DoctorService().doctorsNotifier,
-                  builder: (context, doctors, _) {
-                    final count = DoctorService().currentDoctors.length;
-                    return _buildTabBadge(count, isFirstTab: true);
-                  },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Daftar Dokter'),
+                    const SizedBox(width: 6),
+                    ValueListenableBuilder<List<DoctorModel>>(
+                      valueListenable: DoctorService().doctorsNotifier,
+                      builder: (context, doctors, _) {
+                        final count = DoctorService().currentDoctors.length;
+                        return _buildTabBadge(count, isFirstTab: true);
+                      },
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
           Tab(
             height: 48,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('Jadwal Konsultasi'),
-                const SizedBox(width: 6),
-                ValueListenableBuilder<List<ChildModel>>(
-                  valueListenable: ChildService().childrenNotifier,
-                  builder: (context, userChildren, _) {
-                    return ValueListenableBuilder<
-                      List<BookingConsultationModel>
-                    >(
-                      valueListenable: BookingService().bookingsNotifier,
-                      builder: (context, allBookings, _) {
-                        final userChildIds = userChildren
-                            .map((c) => c.id)
-                            .toSet();
-                        final userChildNames = userChildren
-                            .map((c) => c.name.toLowerCase().trim())
-                            .toSet();
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Jadwal Konsultasi'),
+                    const SizedBox(width: 6),
+                    ValueListenableBuilder<List<ChildModel>>(
+                      valueListenable: ChildService().childrenNotifier,
+                      builder: (context, userChildren, _) {
+                        return ValueListenableBuilder<
+                          List<BookingConsultationModel>
+                        >(
+                          valueListenable: BookingService().bookingsNotifier,
+                          builder: (context, allBookings, _) {
+                            final userChildIds = userChildren
+                                .map((c) => c.id)
+                                .toSet();
+                            final userChildNames = userChildren
+                                .map((c) => c.name.toLowerCase().trim())
+                                .toSet();
 
-                        final myBookings = allBookings.where((booking) {
+                            final myBookings = allBookings.where((booking) {
                           final isChildMatch =
                               userChildIds.contains(booking.child.id) ||
                               userChildNames.contains(
@@ -392,7 +404,9 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
                     );
                   },
                 ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ],
@@ -791,32 +805,39 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // Nominal Biaya Konsultasi
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Biaya Konsultasi',
-                    style: GoogleFonts.lato(
-                      fontSize: 11,
-                      color: isDark
-                          ? const Color(0xFF8696A0)
-                          : _colorLabelGrey,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Biaya Konsultasi',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.lato(
+                        fontSize: 11,
+                        color: isDark
+                            ? const Color(0xFF8696A0)
+                            : _colorLabelGrey,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    doctor.consultationFeeFormatted,
-                    style: GoogleFonts.lato(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: isDark
-                          ? const Color(0xFF93C5FD)
-                          : _colorPrimaryBlue,
+                    const SizedBox(height: 1),
+                    Text(
+                      doctor.consultationFeeFormatted,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.lato(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? const Color(0xFF93C5FD)
+                            : _colorPrimaryBlue,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               // Tombol Detail Dokter
               GestureDetector(
                 onTap: () => _navigateToDetail(doctor),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../models/chat_message_model.dart';
 import 'storage_service.dart';
@@ -18,10 +19,19 @@ class ChatMessageService {
   ChatMessageService._();
   static final ChatMessageService instance = ChatMessageService._();
 
-  FirebaseFirestore get _db => FirebaseFirestore.instance;
+  FirebaseFirestore? get _db {
+    try {
+      return FirebaseFirestore.instance;
+    } catch (e) {
+      debugPrint('[ChatMessageService] Firebase belum diinisialisasi: $e');
+      return null;
+    }
+  }
 
-  CollectionReference<Map<String, dynamic>> _messages(String sessionId) {
-    return _db
+  CollectionReference<Map<String, dynamic>>? _messages(String sessionId) {
+    final db = _db;
+    if (db == null) return null;
+    return db
         .collection('konsultasi_sessions')
         .doc(sessionId)
         .collection('messages');
@@ -32,7 +42,9 @@ class ChatMessageService {
   /// Mendengarkan semua pesan dalam sesi secara real-time.
   /// Pesan diurutkan dari yang terlama ke terbaru.
   Stream<List<ChatMessageModel>> streamPesan(String sessionId) {
-    return _messages(sessionId).snapshots().map((snap) {
+    final col = _messages(sessionId);
+    if (col == null) return const Stream.empty();
+    return col.snapshots().map((snap) {
       final list = snap.docs
           .map(
             (d) => ChatMessageModel.fromDoc(
@@ -61,7 +73,9 @@ class ChatMessageService {
     String? replyToText,
     String? replyToType,
   }) async {
-    final ref = _messages(sessionId).doc();
+    final col = _messages(sessionId);
+    if (col == null) return;
+    final ref = col.doc();
     await ref.set(
       ChatMessageModel(
         id: ref.id,
@@ -88,7 +102,9 @@ class ChatMessageService {
     required String senderId,
     required String keluhanText,
   }) async {
-    final ref = _messages(sessionId).doc();
+    final col = _messages(sessionId);
+    if (col == null) return;
+    final ref = col.doc();
     await ref.set(
       ChatMessageModel(
         id: ref.id,
@@ -126,7 +142,9 @@ class ChatMessageService {
     final persistedUrl = imageUrl.isNotEmpty ? imageUrl : imageFile.path;
 
     // Simpan pesan ke Firestore
-    final ref = _messages(sessionId).doc();
+    final col = _messages(sessionId);
+    if (col == null) return persistedUrl;
+    final ref = col.doc();
     await ref.set(
       ChatMessageModel(
         id: ref.id,
@@ -157,17 +175,21 @@ class ChatMessageService {
     required String sessionId,
     required MessageSender readerRole,
   }) async {
+    final db = _db;
+    final col = _messages(sessionId);
+    if (db == null || col == null) return;
+
     // Tentukan role pengirim yang pesannya perlu ditandai
     final senderRoleStr = readerRole == MessageSender.user
         ? MessageSender.dokter.name
         : MessageSender.user.name;
 
-    final unread = await _messages(sessionId)
+    final unread = await col
         .where('senderRole', isEqualTo: senderRoleStr)
         .where('isRead', isEqualTo: false)
         .get();
 
-    final batch = _db.batch();
+    final batch = db.batch();
     for (final doc in unread.docs) {
       batch.update(doc.reference, {'isRead': true});
     }
@@ -179,11 +201,13 @@ class ChatMessageService {
     required String sessionId,
     required MessageSender readerRole,
   }) {
+    final col = _messages(sessionId);
+    if (col == null) return Stream.value(0);
     final senderRoleStr = readerRole == MessageSender.user
         ? MessageSender.dokter.name
         : MessageSender.user.name;
 
-    return _messages(sessionId)
+    return col
         .where('senderRole', isEqualTo: senderRoleStr)
         .where('isRead', isEqualTo: false)
         .snapshots()

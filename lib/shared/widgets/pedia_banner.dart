@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/services/local_push_service.dart';
 import '../../core/services/notification_service.dart';
+import '../../core/services/staff_auth_service.dart';
 import '../../core/services/superadmin_notification_service.dart';
 import '../../models/notification_model.dart';
 import '../../models/superadmin_notification_model.dart';
@@ -96,6 +97,8 @@ String resolveActionTitle(
       lower.contains('simpan') ||
       lower.contains('tersimpan')) {
     if (lower.contains('anak')) return 'Berhasil Menambahkan Data Anak';
+    if (lower.contains('jadwal')) return 'Berhasil Menyimpan Jadwal';
+    if (lower.contains('cuti')) return 'Cuti Dokter Berhasil Ditambahkan';
     if (lower.contains('booking') ||
         lower.contains('konsultasi') ||
         lower.contains('janji')) {
@@ -109,7 +112,6 @@ String resolveActionTitle(
     if (lower.contains('pmik') || lower.contains('staf')) {
       return 'Berhasil Menambahkan Akses PMIK';
     }
-    if (lower.contains('cuti')) return 'Cuti Dokter Berhasil Ditambahkan';
     if (lower.contains('resume')) return 'Resume Medis Disimpan';
     return 'Berhasil Menambahkan Data';
   }
@@ -157,7 +159,19 @@ class PediaBanner {
     Duration duration = const Duration(seconds: 4),
     VoidCallback? onDismiss,
   }) {
-    final activeRole = LocalPushService().activeRole;
+    PushRole? activeRole = LocalPushService().activeRole;
+    if (activeRole == null) {
+      final staff = StaffAuthService().currentStaff;
+      if (staff != null) {
+        if (staff.isSuperAdmin) {
+          activeRole = PushRole.superadmin;
+        } else if (staff.role.name == 'dokter') {
+          activeRole = PushRole.dokter;
+        } else {
+          activeRole = PushRole.pmik;
+        }
+      }
+    }
     final resolvedTitle = resolveActionTitle(
       message,
       defaultTitle: isError ? 'Peringatan' : null,

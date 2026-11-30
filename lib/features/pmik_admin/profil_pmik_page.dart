@@ -15,18 +15,14 @@ import '../pmik_superadmin/riwayat_konsultasi/daftar_riwayat_konsultasi_admin_pa
 import '../../shared/widgets/illustration_forest_footer.dart';
 import '../../shared/widgets/pedia_bottom_nav_bar.dart';
 import '../../shared/widgets/staff_logout_widgets.dart';
+import '../../shared/widgets/staff_profile_section_header.dart';
 
 /// Halaman Profil PMIK Admin PediaGrow.
 ///
 /// - Hanya foto profil yang dapat diubah oleh PMIK sendiri.
 /// - Semua informasi lain hanya dapat diedit oleh Superadmin.
 class ProfilPmikPage extends StatefulWidget {
-  /// Ketika [inShell] true, halaman berjalan di dalam [PmikAdminShell]:
-  /// - bottomNavigationBar tidak dirender (navbar milik shell).
-  /// - _onBottomNavTap tidak melakukan push/replace (shell yang mengelola tab).
-  final bool inShell;
-
-  const ProfilPmikPage({super.key, this.inShell = false});
+  const ProfilPmikPage({super.key});
 
   @override
   State<ProfilPmikPage> createState() => _ProfilPmikPageState();
@@ -185,7 +181,6 @@ class _ProfilPmikPageState extends State<ProfilPmikPage> {
         imageQuality: 85,
       );
       if (picked != null) {
-        if (!mounted) return;
         setState(() => _avatarPath = picked.path);
         final persistable = await StorageService.uploadIfLocal(picked.path);
         final prefs = await SharedPreferences.getInstance();
@@ -225,7 +220,6 @@ class _ProfilPmikPageState extends State<ProfilPmikPage> {
 
   // ─── BOTTOM NAV ───────────────────────────────────────────────────────────
   void _onBottomNavTap(int index) {
-    if (widget.inShell) return;
     if (index == _selectedIndex) return;
 
     Widget targetPage;
@@ -284,92 +278,82 @@ class _ProfilPmikPageState extends State<ProfilPmikPage> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffold = Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56.0),
-        child: _buildCustomHeader(isDark),
-      ),
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: ScrollConfiguration(
-          behavior: const ScrollBehavior().copyWith(overscroll: false),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight,
-                  ),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20.0,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const SizedBox(height: 16.0),
-
-                              // 1. KARTU PROFIL
-                              _buildProfileCard(isDark),
-
-                              const SizedBox(height: 24.0),
-
-                              // 2. INFORMASI UMUM
-                              Text(
-                                'Informasi Umum',
-                                style: GoogleFonts.lato(
-                                  fontSize: 18.0,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? const Color(0xFFE9EDEF)
-                                      : const Color(0xFF0B1014),
-                                ),
-                              ),
-                              const SizedBox(height: 12.0),
-                              _buildGeneralInfoCard(isDark),
-
-                              const SizedBox(height: 24.0),
-
-                              // 4. TOMBOL KELUAR AKUN
-                              StaffLogoutButton(
-                                onTap: _showLogoutConfirmationDialog,
-                              ),
-
-                              const SizedBox(height: 16.0),
-                            ],
-                          ),
-                        ),
-                        const Spacer(),
-                        const SizedBox(height: 16),
-                        const IllustrationForestFooter(fit: BoxFit.fitWidth),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-      bottomNavigationBar: widget.inShell ? null : const PediaBottomNavBar(selectedIndex: 3),
-    );
-
-    if (widget.inShell) return scaffold;
-
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         _onBottomNavTap(0);
       },
-      child: scaffold,
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(56.0),
+          child: _buildCustomHeader(isDark),
+        ),
+        body: SafeArea(
+          top: false,
+          bottom: false,
+          child: ScrollConfiguration(
+            behavior: const ScrollBehavior().copyWith(overscroll: false),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20.0,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const SizedBox(height: 16.0),
+
+                                // 1. KARTU PROFIL
+                                _buildProfileCard(isDark),
+
+                                const SizedBox(height: 24.0),
+
+                                // 2. INFORMASI UMUM
+                                const StaffProfileSectionHeader(
+                                  icon: Icons.info_rounded,
+                                  title: 'Informasi Umum',
+                                ),
+                                const SizedBox(height: 12.0),
+                                _buildGeneralInfoCard(isDark),
+
+                                const SizedBox(height: 24.0),
+
+                                // 4. TOMBOL KELUAR AKUN
+                                StaffLogoutButton(
+                                  onTap: _showLogoutConfirmationDialog,
+                                ),
+
+                                const SizedBox(height: 16.0),
+                              ],
+                            ),
+                          ),
+                          const Spacer(),
+                          const SizedBox(height: 16),
+                          const IllustrationForestFooter(fit: BoxFit.fitWidth),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        bottomNavigationBar: const PediaBottomNavBar(selectedIndex: 3),
+      ),
     );
   }
 

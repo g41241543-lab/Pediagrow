@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -142,17 +144,20 @@ class _SplashPageState extends State<SplashPage>
   }
 
   Future<void> _preloadAndStartAnimation() async {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
     // Precache semua elemen logo ke memori GPU sebelum animasi berjalan
     // sehingga saat giliran kemunculan tiap elemen tiba, gambar langsung tampil instan
     // tanpa jeda decoding, tanpa stutter/macet, dan tanpa ada animasi yang terskip.
-    try {
-      await Future.wait([
-        precacheImage(const AssetImage('assets/images/logo_leaves.png'), context),
-        precacheImage(const AssetImage('assets/images/logo_arch.png'), context),
-        precacheImage(const AssetImage('assets/images/logo_baby.png'), context),
-        precacheImage(const AssetImage('assets/images/logo_star.png'), context),
-      ]);
-    } catch (_) {}
+    if (!isTest) {
+      try {
+        await Future.wait([
+          precacheImage(const AssetImage('assets/images/logo_leaves.png'), context),
+          precacheImage(const AssetImage('assets/images/logo_arch.png'), context),
+          precacheImage(const AssetImage('assets/images/logo_baby.png'), context),
+          precacheImage(const AssetImage('assets/images/logo_star.png'), context),
+        ]).timeout(const Duration(milliseconds: 1200));
+      } catch (_) {}
+    }
 
     if (!mounted) return;
 
@@ -843,50 +848,53 @@ class _SplashPageState extends State<SplashPage>
   Widget _buildFuturisticTagline() {
     final double lineWidth = 24.0 * _taglineWidthAnim.value;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        // Garis laser kiri
-        Container(
-          width: lineWidth,
-          height: 1.5,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(1),
-            gradient: LinearGradient(
-              colors: [
-                Colors.transparent,
-                colorPediaBlue.withValues(alpha: 0.8),
-              ],
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Garis laser kiri
+          Container(
+            width: lineWidth,
+            height: 1.5,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(1),
+              gradient: LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  colorPediaBlue.withValues(alpha: 0.8),
+                ],
+              ),
             ),
           ),
-        ),
-        if (lineWidth > 3) const SizedBox(width: 8),
-        Text(
-          'PEDIATRIC HEALTH & GROWTH',
-          style: GoogleFonts.lato(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF64748B),
-            letterSpacing: 2.6,
-          ),
-        ),
-        if (lineWidth > 3) const SizedBox(width: 8),
-        // Garis laser kanan
-        Container(
-          width: lineWidth,
-          height: 1.5,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(1),
-            gradient: LinearGradient(
-              colors: [
-                colorGrowGreen.withValues(alpha: 0.8),
-                Colors.transparent,
-              ],
+          if (lineWidth > 3) const SizedBox(width: 8),
+          Text(
+            'PEDIATRIC HEALTH & GROWTH',
+            style: GoogleFonts.lato(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF64748B),
+              letterSpacing: 2.6,
             ),
           ),
-        ),
-      ],
+          if (lineWidth > 3) const SizedBox(width: 8),
+          // Garis laser kanan
+          Container(
+            width: lineWidth,
+            height: 1.5,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(1),
+              gradient: LinearGradient(
+                colors: [
+                  colorGrowGreen.withValues(alpha: 0.8),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

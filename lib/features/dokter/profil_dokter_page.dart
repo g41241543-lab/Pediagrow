@@ -37,6 +37,8 @@ import '../../shared/widgets/pedia_bottom_nav_bar.dart';
 
 import '../../shared/widgets/staff_logout_widgets.dart';
 
+import '../../shared/widgets/staff_profile_section_header.dart';
+
 
 
 /// Halaman Profil Dokter PediaGrow.
@@ -844,57 +846,11 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
 
                         // 2. PENDIDIKAN
 
-                        Row(
+                        const StaffProfileSectionHeader(
 
-                          children: [
+                          icon: Icons.school_rounded,
 
-                            Container(
-
-                              width: 28,
-
-                              height: 28,
-
-                              decoration: BoxDecoration(
-
-                                color: isDark ? const Color(0xFF2C363D) : const Color(0xFFEFF6FF),
-
-                                borderRadius: BorderRadius.circular(8),
-
-                              ),
-
-                              alignment: Alignment.center,
-
-                              child: const Icon(
-
-                                Icons.school_rounded,
-
-                                color: Color(0xFF3985E7),
-
-                                size: 16,
-
-                              ),
-
-                            ),
-
-                            const SizedBox(width: 8),
-
-                            Text(
-
-                              'Pendidikan',
-
-                              style: GoogleFonts.lato(
-
-                                fontSize: 18.0,
-
-                                fontWeight: FontWeight.bold,
-
-                                color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF0B1014),
-
-                              ),
-
-                            ),
-
-                          ],
+                          title: 'Pendidikan',
 
                         ),
 
@@ -910,57 +866,11 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
 
                         // 3. TEMPAT PRAKTIK
 
-                        Row(
+                        const StaffProfileSectionHeader(
 
-                          children: [
+                          icon: Icons.local_hospital_rounded,
 
-                            Container(
-
-                              width: 28,
-
-                              height: 28,
-
-                              decoration: BoxDecoration(
-
-                                color: isDark ? const Color(0xFF2C363D) : const Color(0xFFEFF6FF),
-
-                                borderRadius: BorderRadius.circular(8),
-
-                              ),
-
-                              alignment: Alignment.center,
-
-                              child: const Icon(
-
-                                Icons.local_hospital_rounded,
-
-                                color: Color(0xFF3985E7),
-
-                                size: 16,
-
-                              ),
-
-                            ),
-
-                            const SizedBox(width: 8),
-
-                            Text(
-
-                              'Tempat Praktik',
-
-                              style: GoogleFonts.lato(
-
-                                fontSize: 18.0,
-
-                                fontWeight: FontWeight.bold,
-
-                                color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF0B1014),
-
-                              ),
-
-                            ),
-
-                          ],
+                          title: 'Tempat Praktik',
 
                         ),
 
