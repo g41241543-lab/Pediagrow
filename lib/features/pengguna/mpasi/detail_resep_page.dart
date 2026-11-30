@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/services/storage_service.dart';
@@ -418,7 +418,7 @@ class _DetailResepPageState extends State<DetailResepPage> {
             child: Column(
               children: [
                 _buildNutritionItem(
-                  icon: Icons.local_fire_department_outlined,
+                  icon: Icons.bolt_rounded,
                   iconColor: const Color(0xFFFF8C00),
                   label: 'Energi',
                   value: '${resep.energi.toStringAsFixed(0)} kkal',
@@ -426,7 +426,7 @@ class _DetailResepPageState extends State<DetailResepPage> {
                 ),
                 const SizedBox(height: 14),
                 _buildNutritionItem(
-                  icon: Icons.science_outlined,
+                  icon: Icons.donut_small_rounded,
                   iconColor: const Color(0xFF00B087),
                   label: 'Protein',
                   value: '${resep.protein} gr',
@@ -444,7 +444,7 @@ class _DetailResepPageState extends State<DetailResepPage> {
             child: Column(
               children: [
                 _buildNutritionItem(
-                  icon: Icons.opacity_outlined,
+                  icon: Icons.grain_rounded,
                   iconColor: const Color(0xFF4DA3FF),
                   label: 'Lemak',
                   value: '${resep.lemak} gr',
@@ -452,7 +452,7 @@ class _DetailResepPageState extends State<DetailResepPage> {
                 ),
                 const SizedBox(height: 14),
                 _buildNutritionItem(
-                  icon: Icons.restaurant_outlined,
+                  icon: Icons.soup_kitchen_outlined,
                   iconColor: const Color(0xFFFF6B6B),
                   label: 'Porsi',
                   value: '${resep.porsi} porsi',

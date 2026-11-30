@@ -95,6 +95,8 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
 
   bool _isLoading = true;
 
+  bool _isDeleting = false;
+
   String? _errorMessage;
 
 
@@ -297,15 +299,21 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
 
   Future<void> _confirmDeleteResep(ResepMpasiModel resep) async {
 
-    final confirmed = await showDialog<bool>(
+    if (_isDeleting) return;
 
-      context: context,
+    _isDeleting = true;
 
-      barrierDismissible: true,
+    try {
 
-      barrierColor: Colors.black54,
+      final confirmed = await showDialog<bool>(
 
-      builder: (dialogCtx) {
+        context: context,
+
+        barrierDismissible: true,
+
+        barrierColor: Colors.black54,
+
+        builder: (dialogCtx) {
 
         return Dialog(
 
@@ -539,6 +547,12 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
 
     }
 
+    } finally {
+
+      _isDeleting = false;
+
+    }
+
   }
 
 
@@ -602,6 +616,8 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
       child: Scaffold(
 
         backgroundColor: _scaffoldBg,
+
+        resizeToAvoidBottomInset: false,
 
         bottomNavigationBar: _buildBottomNavigationBar(),
 
@@ -1007,97 +1023,95 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
 
 
 
-    if (_recipes.isEmpty) {
+    final footerImageH = MediaQuery.sizeOf(context).width * (768.0 / 1376.0);
 
-      return Center(
+    return Stack(
 
-        child: Column(
+      children: [
 
-          mainAxisAlignment: MainAxisAlignment.center,
+        // Ilustrasi forest tetap (tidak bergerak) di atas navbar, sama seperti di beranda
 
-          children: [
+        const Positioned(
 
-            Icon(
+          left: 0,
 
-              Icons.receipt_long_outlined,
+          right: 0,
 
-              size: 56.0,
+          bottom: 0,
 
-              color: _borderColor,
+          child: IgnorePointer(
 
-            ),
+            child: IllustrationForestFooter(fit: BoxFit.fitWidth),
 
-            const SizedBox(height: 12.0),
+          ),
 
-            Text(
+        ),
 
-              'Belum ada resep MPASI',
+        if (_recipes.isEmpty)
 
-              style: GoogleFonts.lato(
+          Center(
 
-                fontSize: 15.0,
+            child: Padding(
 
-                fontWeight: FontWeight.bold,
+              padding: EdgeInsets.only(bottom: footerImageH * 0.55),
 
-                color: _textGrey,
+              child: Column(
+
+                mainAxisAlignment: MainAxisAlignment.center,
+
+                children: [
+
+                  Icon(
+
+                    Icons.receipt_long_outlined,
+
+                    size: 56.0,
+
+                    color: _borderColor,
+
+                  ),
+
+                  const SizedBox(height: 12.0),
+
+                  Text(
+
+                    'Belum ada resep MPASI',
+
+                    style: GoogleFonts.lato(
+
+                      fontSize: 15.0,
+
+                      fontWeight: FontWeight.bold,
+
+                      color: _textGrey,
+
+                    ),
+
+                  ),
+
+                ],
 
               ),
 
             ),
 
-          ],
+          )
 
-        ),
+        else
 
-      );
+          ListView.builder(
 
-    }
+            physics: const ClampingScrollPhysics(),
 
+            padding: EdgeInsets.fromLTRB(16.0, 4.0, 16.0, footerImageH + 24.0),
 
+            itemCount: _recipes.length,
 
-    return SingleChildScrollView(
+            itemBuilder: (context, index) => _buildRecipeCard(_recipes[index]),
 
-      child: IntrinsicHeight(
+          ),
 
-        child: Column(
-
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-
-          children: [
-
-            const SizedBox(height: 4.0),
-
-            for (final resep in _recipes)
-
-              Padding(
-
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-
-                child: _buildRecipeCard(resep),
-
-              ),
-
-
-
-            // Spacer fleksibel agar ilustrasi menempel di dasar bila item sedikit
-
-            const Spacer(),
-
-
-
-            const SizedBox(height: 16.0),
-
-
-
-            // Ilustrasi footer scrollable (sama seperti daftar_pengguna_page)
-
-            const IllustrationForestFooter(fit: BoxFit.fitWidth),
-
-          ],
-
-        ),
-
-      ),
+      ],
 
     );
 
