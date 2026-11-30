@@ -367,6 +367,7 @@ class _KonsultasiSuperadminPageState extends State<KonsultasiSuperadminPage>
   Widget build(BuildContext context) {
     return StreamBuilder<List<KonsultasiSessionModel>>(
       stream: KonsultasiService.instance.streamSemuaSesiAktif(),
+      initialData: KonsultasiService.instance.cachedSemuaSesiAktif,
       builder: (context, sessionSnap) {
         final activeSessions = sessionSnap.data ?? [];
         // PMIK Superadmin menampilkan SEMUA sesi aktif tanpa filter per dokter:
@@ -435,13 +436,18 @@ class _KonsultasiSuperadminPageState extends State<KonsultasiSuperadminPage>
             )).toList();
 
             // Deduplikasi gabungan tab Sedang Berlangsung agar tidak ada pasien ganda antara firestore session dan booking
-            final seenActive = <String>{};
+            final seenChildDoctor = <String>{};
+            final seenSessionIds = <String>{};
             final allBerlangsung = <_KonsultasiItem>[];
             for (final item in [...firestoreBerlangsung, ...userBookingsBerlangsung, ..._mockBerlangsung]) {
-              final key = item.sessionId ?? '${item.childName.toLowerCase()}|${item.doctorName.toLowerCase()}';
-              if (seenActive.add(key)) {
-                allBerlangsung.add(item);
+              final cdKey = '${item.childName.toLowerCase().trim()}|${item.doctorName.toLowerCase().trim()}';
+              final sId = item.sessionId?.trim() ?? '';
+              if (seenChildDoctor.contains(cdKey) || (sId.isNotEmpty && seenSessionIds.contains(sId))) {
+                continue;
               }
+              seenChildDoctor.add(cdKey);
+              if (sId.isNotEmpty) seenSessionIds.add(sId);
+              allBerlangsung.add(item);
             }
 
             final int berlangsungCount = allBerlangsung.length;

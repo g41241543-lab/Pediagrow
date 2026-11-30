@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'features/splash/splash_page.dart';
 
@@ -18,10 +19,15 @@ void main() async {
   await Firebase.initializeApp();
 
   // ThemeService dan SessionService hanya membaca SharedPreferences (lokal, cepat).
-  // Jalankan paralel setelah Firebase siap — tidak ada dependensi antar keduanya.
+  // Sekaligus pre-load font utama dari asset lokal (assets/google_fonts/) agar frame 1 bebas jeda.
   await Future.wait([
     ThemeService().init(),
     SessionService().init(),
+    GoogleFonts.pendingFonts([
+      GoogleFonts.lato(),
+      GoogleFonts.lato(fontWeight: FontWeight.bold),
+      GoogleFonts.baloo2(fontWeight: FontWeight.bold),
+    ]),
   ]);
 
   // Mengatur status bar transparan dan ikon gelap agar menyatu dengan background putih
@@ -88,15 +94,32 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           themeMode: ThemeService().flutterThemeMode,
           theme: ThemeService.lightTheme,
           darkTheme: ThemeService.darkTheme,
-          scrollBehavior: const MaterialScrollBehavior().copyWith(
-            physics: const ClampingScrollPhysics(),
-            overscroll: false,
-          ),
+          scrollBehavior: const _AppScrollBehavior(),
           home: const SplashPage(
             animationDuration: Duration(milliseconds: 5000),
           ),
         );
       },
     );
+  }
+}
+
+/// Menjamin seluruh halaman aplikasi bebas dari efek ketarik (overscroll stretch Android 12+)
+/// dan efek membal/lentur (bouncing iOS), menerapkan clamping physics yang tegas secara konsisten.
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const ClampingScrollPhysics();
   }
 }

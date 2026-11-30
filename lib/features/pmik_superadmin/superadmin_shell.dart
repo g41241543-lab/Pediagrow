@@ -30,11 +30,35 @@ class SuperadminShell extends StatefulWidget {
 
 class _SuperadminShellState extends State<SuperadminShell> {
   late int _currentIndex;
+  bool _assetsPrecached = false;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_assetsPrecached) {
+      _assetsPrecached = true;
+      _precacheBerandaAssets();
+    }
+  }
+
+  void _precacheBerandaAssets() {
+    const assets = [
+      'assets/images/data_anak_logo.png',
+      'assets/images/resep_mpasi_logo.png',
+      'assets/images/artikel_kesehatan_logo.png',
+      'assets/images/permainan_logo.png',
+      'assets/images/rekapitulasi_logo.png',
+      'assets/images/pmik_admin_card.png',
+    ];
+    for (final asset in assets) {
+      precacheImage(AssetImage(asset), context);
+    }
   }
 
 
@@ -84,14 +108,26 @@ class _SuperadminShellState extends State<SuperadminShell> {
         }
       },
       child: Scaffold(
-        // IndexedStack mempertahankan state tiap tab — tidak ada rebuild
+        // IndexedStack mempertahankan state tiap tab — TickerMode menjeda animasi tab tidak aktif
         body: IndexedStack(
           index: _currentIndex,
-          children: const [
-            BerandaSuperadminPage(inShell: true),
-            KonsultasiSuperadminPage(inShell: true),
-            DaftarRiwayatKonsultasiAdminPage(inShell: true),
-            ProfilSuperadminPage(inShell: true),
+          children: [
+            TickerMode(
+              enabled: _currentIndex == 0,
+              child: const BerandaSuperadminPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 1,
+              child: const KonsultasiSuperadminPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 2,
+              child: const DaftarRiwayatKonsultasiAdminPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 3,
+              child: const ProfilSuperadminPage(inShell: true),
+            ),
           ],
         ),
         bottomNavigationBar: PediaBottomNavBar(

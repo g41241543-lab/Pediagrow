@@ -26,8 +26,13 @@ import 'widgets/riwayat_header.dart';
 /// berdasarkan anak yang dipilih pengguna secara interaktif.
 class DaftarRiwayatPage extends StatefulWidget {
   final List<RiwayatKonsultasiModel>? initialRiwayatList;
+  final bool inShell;
 
-  const DaftarRiwayatPage({super.key, this.initialRiwayatList});
+  const DaftarRiwayatPage({
+    super.key,
+    this.initialRiwayatList,
+    this.inShell = false,
+  });
 
   @override
   State<DaftarRiwayatPage> createState() => _DaftarRiwayatPageState();
@@ -384,7 +389,7 @@ class _DaftarRiwayatPageState extends State<DaftarRiwayatPage> {
             ),
           ],
         ),
-        bottomNavigationBar: const PediaBottomNavBar(selectedIndex: 2),
+        bottomNavigationBar: widget.inShell ? null : const PediaBottomNavBar(selectedIndex: 2),
       ),
     );
   }
@@ -645,28 +650,27 @@ class _DaftarRiwayatPageState extends State<DaftarRiwayatPage> {
           physics: const ClampingScrollPhysics(),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: IntrinsicHeight(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildSearchBar(isDark),
-                  Expanded(
-                    child: Center(
-                      child: RiwayatEmptyState(
-                        onAction: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const DaftarDokterPage(),
-                            ),
-                          );
-                        },
-                      ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(isDark),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Center(
+                    child: RiwayatEmptyState(
+                      onAction: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const DaftarDokterPage(),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                  const SizedBox(height: 16.0),
-                  const IllustrationForestFooter(fit: BoxFit.fitWidth),
-                ],
-              ),
+                ),
+                const IllustrationForestFooter(fit: BoxFit.fitWidth),
+              ],
             ),
           ),
         );

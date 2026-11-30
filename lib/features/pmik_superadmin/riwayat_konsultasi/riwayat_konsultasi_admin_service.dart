@@ -23,6 +23,11 @@ class RiwayatKonsultasiAdminService {
   factory RiwayatKonsultasiAdminService() => _instance;
   RiwayatKonsultasiAdminService._internal();
 
+  /// Cache riwayat konsultasi terakhir di memori agar perpindahan halaman/tab
+  /// dapat langsung menampilkan data seketika (0 ms) tanpa kedipan (flash of empty state).
+  List<RiwayatKonsultasiAdminItem>? _cachedRiwayat;
+  List<RiwayatKonsultasiAdminItem>? get cachedRiwayat => _cachedRiwayat;
+
   FirebaseFirestore? get _db {
     try {
       return FirebaseFirestore.instance;
@@ -47,6 +52,8 @@ class RiwayatKonsultasiAdminService {
     List<ResumeMedisModel> resumeModels = [];
     List<Map<String, dynamic>> bookingDocs = [];
     List<Map<String, dynamic>> riwayatDocs = [];
+    bool hasLoadedResumes = false;
+    bool hasLoadedBookings = false;
 
     StreamSubscription? subChildren;
     StreamSubscription? subResumes;
@@ -55,6 +62,8 @@ class RiwayatKonsultasiAdminService {
 
     void emitCombined() {
       if (controller.isClosed) return;
+      // Jangan emit data sebelum kedua sumber data riwayat utama (resume_medis dan booking) menyelesaikan snapshot pertamanya
+      if (!hasLoadedResumes || !hasLoadedBookings) return;
 
       try {
         final List<RiwayatKonsultasiAdminItem> items = [];
@@ -275,10 +284,13 @@ class RiwayatKonsultasiAdminService {
           return bDate.compareTo(aDate);
         });
 
+        _cachedRiwayat = items;
         controller.add(items);
       } catch (e) {
         debugPrint('[RiwayatKonsultasiAdminService] emitCombined error: $e');
-        controller.add([]);
+        if (hasLoadedResumes || _cachedRiwayat != null) {
+          controller.add(_cachedRiwayat ?? []);
+        }
       }
     }
 
@@ -295,13 +307,20 @@ class RiwayatKonsultasiAdminService {
             childrenMap[name] = data;
           }
         }
-        emitCombined();
-      }, onError: (_) => emitCombined());
+        if (hasLoadedResumes || _cachedRiwayat != null) {
+          emitCombined();
+        }
+      }, onError: (_) {
+        if (hasLoadedResumes || _cachedRiwayat != null) {
+          emitCombined();
+        }
+      });
 
       // 2. Resume Medis — sumber UTAMA riwayat konsultasi yang sudah selesai
       // Menggunakan ResumeMedisModel.fromFirestore untuk parsing field yang konsisten
       // Tidak menggunakan orderBy agar tidak perlu composite index Firestore
       subResumes = db.collection('resume_medis').snapshots().listen((snap) {
+        hasLoadedResumes = true;
         resumeModels = snap.docs
             .map((d) {
               try {
@@ -317,6 +336,7 @@ class RiwayatKonsultasiAdminService {
         emitCombined();
       }, onError: (e) {
         debugPrint('[RiwayatKonsultasiAdminService] resume_medis error: $e');
+        hasLoadedResumes = true;
         emitCombined();
       });
 
@@ -325,9 +345,14 @@ class RiwayatKonsultasiAdminService {
           .collection('consultation_booking')
           .snapshots()
           .listen((snap) {
+        hasLoadedBookings = true;
         bookingDocs = snap.docs.map((d) => {'id': d.id, ...d.data()}).toList();
         emitCombined();
-      }, onError: (_) => emitCombined());
+      }, onError: (e) {
+        debugPrint('[RiwayatKonsultasiAdminService] consultation_booking error: $e');
+        hasLoadedBookings = true;
+        emitCombined();
+      });
 
       // 4. Riwayat Konsultasi (legacy) — jika collection ini ada
       subRiwayat = db
@@ -335,15 +360,25 @@ class RiwayatKonsultasiAdminService {
           .snapshots()
           .listen((snap) {
         riwayatDocs = snap.docs.map((d) => {'id': d.id, ...d.data()}).toList();
-        emitCombined();
-      }, onError: (_) => emitCombined());
+        if (hasLoadedResumes || _cachedRiwayat != null) {
+          emitCombined();
+        }
+      }, onError: (_) {
+        if (hasLoadedResumes || _cachedRiwayat != null) {
+          emitCombined();
+        }
+      });
     } catch (e) {
       debugPrint('[RiwayatKonsultasiAdminService] listener error: $e');
-      controller.add([]);
+      if (hasLoadedResumes || _cachedRiwayat != null) {
+        controller.add(_cachedRiwayat ?? []);
+      }
     }
 
     controller.onListen = () {
-      emitCombined();
+      if (_cachedRiwayat != null) {
+        controller.add(_cachedRiwayat!);
+      }
     };
 
     controller.onCancel = () {

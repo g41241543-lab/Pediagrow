@@ -7,7 +7,7 @@ import '../../../core/services/jadwal_dokter_service.dart';
 import '../../../shared/widgets/pedia_banner.dart';
 import '../../../models/child_model.dart';
 import '../../../models/doctor_model.dart';
-import '../../../shared/widgets/child_avatar.dart';
+import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
 import '../profil_anak/tambah_anak_page.dart';
 import 'pembayaran_konsultasi_page.dart';
@@ -185,6 +185,13 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
     );
     final endDt = startDt.add(const Duration(minutes: 30));
 
+    final existingPending = BookingService().findActivePendingOrder(
+      doctorId: widget.doctor.id,
+      childId: chosenChild.id,
+      date: chosenDate,
+      timeSlot: chosenSlot.time,
+    );
+
     // Alur baru: Navigasi ke Halaman Pembayaran Konsultasi terlebih dahulu
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -195,6 +202,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
           selectedTimeSlot: chosenSlot.time,
           startDateTime: startDt,
           endDateTime: endDt,
+          existingPendingOrder: existingPending,
         ),
       ),
     );
@@ -298,7 +306,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
     return Container(
       padding: const EdgeInsets.all(14.0),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A2228) : const Color(0xFFF8FAFC),
+        color: isDark ? const Color(0xFF1A2228) : Colors.white,
         borderRadius: BorderRadius.circular(14.0),
         border: Border.all(
           color: isDark ? const Color(0xFF2C363D) : _kBorderLight,
@@ -412,7 +420,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
           Container(
             padding: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1A2228) : const Color(0xFFF8FAFC),
+              color: isDark ? const Color(0xFF1A2228) : Colors.white,
               borderRadius: BorderRadius.circular(12.0),
               border: Border.all(
                 color: isDark ? const Color(0xFF2C363D) : _kBorderLight,
@@ -474,8 +482,12 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
                     ),
                     child: Row(
                       children: [
-                        ChildAvatar(
+                        ChildLiveAvatar(
                           child: c,
+                          childId: c.id,
+                          childName: c.name,
+                          photoUrl: c.photoUrl,
+                          gender: c.gender,
                           size: 38.0,
                         ),
                         const SizedBox(width: 10.0),
@@ -696,7 +708,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
                         ? _kPrimaryBlue
                         : (isDark
                               ? const Color(0xFF1A2228)
-                              : const Color(0xFFF8FAFC)),
+                              : Colors.white),
                     borderRadius: BorderRadius.circular(12.0),
                     border: Border.all(
                       color: isSelected
@@ -937,7 +949,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
                 decoration: BoxDecoration(
                   color: isDark
                       ? const Color(0xFF1A2228)
-                      : const Color(0xFFF8FAFC),
+                      : Colors.white,
                   borderRadius: BorderRadius.circular(12.0),
                   border: Border.all(
                     color: isDark ? const Color(0xFF2C363D) : _kBorderLight,
@@ -1004,7 +1016,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
               decoration: BoxDecoration(
                 color: isDark
                     ? const Color(0xFF1A2228)
-                    : const Color(0xFFF8FAFC),
+                    : Colors.white,
                 borderRadius: BorderRadius.circular(12.0),
                 border: Border.all(
                   color: isDark ? const Color(0xFF2C363D) : _kBorderLight,

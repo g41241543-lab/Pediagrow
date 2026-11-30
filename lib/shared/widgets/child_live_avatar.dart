@@ -18,6 +18,7 @@ import 'child_avatar.dart';
 /// - Caching pintar dalam memori agar tidak membebani kuota Firestore.
 /// - Fallback estetik ke [ChildAvatar] kartun resmi PediaGrow (sesuai gender).
 class ChildLiveAvatar extends StatefulWidget {
+  final ChildModel? child;
   final String? childId;
   final String? childName;
   final String? photoUrl;
@@ -30,6 +31,7 @@ class ChildLiveAvatar extends StatefulWidget {
 
   const ChildLiveAvatar({
     super.key,
+    this.child,
     this.childId,
     this.childName,
     this.photoUrl,
@@ -44,6 +46,33 @@ class ChildLiveAvatar extends StatefulWidget {
   /// Cache memori foto anak (Key: childId atau lowerName -> Value: photoUrl)
   static final Map<String, String> _photoCache = {};
   static final Set<String> _inFlightFetches = {};
+
+  /// Mengambil foto profil yang tersimpan di cache memori
+  static String? getCachedPhoto(String key) => _photoCache[key];
+
+  /// Helper untuk membersihkan prefix seperti "Ananda " atau "Anak " dari nama anak
+  static String cleanChildName(String? name) {
+    if (name == null || name.trim().isEmpty) return '';
+    return name.trim().replaceAll(RegExp(r'^(ananda|anak)\s+', caseSensitive: false), '').trim();
+  }
+
+  /// Update cache secara instan saat data anak diperbarui di mana pun
+  static void updateCache(String? childId, String? childName, String? photoUrl) {
+    if (photoUrl != null && photoUrl.trim().isNotEmpty) {
+      final p = photoUrl.trim();
+      if (childId != null && childId.trim().isNotEmpty) {
+        _photoCache['id:${childId.trim()}'] = p;
+      }
+      if (childName != null && childName.trim().isNotEmpty) {
+        final raw = childName.trim().toLowerCase();
+        final clean = cleanChildName(raw).toLowerCase();
+        _photoCache['name:$raw'] = p;
+        if (clean.isNotEmpty) {
+          _photoCache['name:$clean'] = p;
+        }
+      }
+    }
+  }
 
   @override
   State<ChildLiveAvatar> createState() => _ChildLiveAvatarState();
@@ -86,11 +115,17 @@ class _ChildLiveAvatarState extends State<ChildLiveAvatar> {
   }
 
   String? _getCacheKey() {
-    if (widget.childId != null && widget.childId!.trim().isNotEmpty) {
-      return 'id:${widget.childId!.trim()}';
+    final effectiveId = widget.childId ?? widget.child?.id;
+    if (effectiveId != null && effectiveId.trim().isNotEmpty) {
+      return 'id:${effectiveId.trim()}';
     }
-    if (widget.childName != null && widget.childName!.trim().isNotEmpty) {
-      return 'name:${widget.childName!.trim().toLowerCase()}';
+    final rawName = widget.childName ?? widget.child?.name;
+    if (rawName != null && rawName.trim().isNotEmpty) {
+      final clean = ChildLiveAvatar.cleanChildName(rawName).toLowerCase();
+      if (clean.isNotEmpty && ChildLiveAvatar._photoCache.containsKey('name:$clean')) {
+        return 'name:$clean';
+      }
+      return 'name:${rawName.trim().toLowerCase()}';
     }
     return null;
   }
@@ -191,19 +226,34 @@ class _ChildLiveAvatarState extends State<ChildLiveAvatar> {
       valueListenable: ChildService().childrenNotifier,
       builder: (context, children, _) {
         // Cari dari notifier lokal jika ada
+        final effectiveId = widget.childId ?? widget.child?.id;
+        final rawName = widget.childName ?? widget.child?.name;
+        final cleanName = ChildLiveAvatar.cleanChildName(rawName).toLowerCase();
         ChildModel? matchedChild;
-        if (widget.childId != null && widget.childId!.trim().isNotEmpty) {
+        if (effectiveId != null && effectiveId.trim().isNotEmpty) {
           matchedChild = children
-              .where((c) => c.id == widget.childId!.trim())
+              .where((c) => c.id == effectiveId.trim())
               .firstOrNull;
         }
-        if (matchedChild == null &&
-            widget.childName != null &&
-            widget.childName!.trim().isNotEmpty) {
-          final target = widget.childName!.trim().toLowerCase();
+        if (matchedChild == null && cleanName.isNotEmpty) {
           matchedChild = children
-              .where((c) => c.name.trim().toLowerCase() == target)
+              .where((c) {
+                final cn = c.name.trim().toLowerCase();
+                return cn == cleanName || (rawName != null && cn == rawName.trim().toLowerCase());
+              })
               .firstOrNull;
+        }
+        if (matchedChild == null && widget.child != null) {
+          matchedChild = widget.child;
+        }
+
+        if (matchedChild?.photoUrl != null && matchedChild!.photoUrl!.trim().isNotEmpty) {
+          final p = matchedChild.photoUrl!.trim();
+          ChildLiveAvatar.updateCache(
+            effectiveId ?? matchedChild.id,
+            rawName ?? matchedChild.name,
+            p,
+          );
         }
 
         final livePhoto = (matchedChild?.photoUrl != null &&
@@ -216,7 +266,10 @@ class _ChildLiveAvatarState extends State<ChildLiveAvatar> {
                     : (widget.photoUrl != null &&
                             widget.photoUrl!.trim().isNotEmpty)
                         ? widget.photoUrl!.trim()
-                        : null;
+                        : (widget.child?.photoUrl != null &&
+                                widget.child!.photoUrl!.trim().isNotEmpty)
+                            ? widget.child!.photoUrl!.trim()
+                            : null;
 
         final effectiveGender =
             matchedChild?.gender ?? widget.gender ?? 'Laki-laki';

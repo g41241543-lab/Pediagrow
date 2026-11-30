@@ -6,12 +6,11 @@ import '../../../core/services/child_service.dart';
 import '../../../core/services/doctor_service.dart';
 import '../../../core/services/jadwal_dokter_service.dart';
 import '../../../core/services/local_push_service.dart';
-import '../../../core/services/storage_service.dart';
 import '../../../models/child_model.dart';
 import '../../../models/doctor_model.dart';
 import 'pembayaran_konsultasi_page.dart';
 import 'pilih_anak_page.dart';
-import '../../../shared/widgets/child_avatar.dart';
+import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
 
 /// Halaman formulir booking dokter anak oleh pengguna.
@@ -190,6 +189,13 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
     final endDt = selectedSlotObj?.endDateTime ??
         startDt.add(const Duration(minutes: 30));
 
+    final existingPending = BookingService().findActivePendingOrder(
+      doctorId: _doctor.id,
+      childId: _child.id,
+      date: _selectedDate,
+      timeSlot: _selectedTimeSlot!,
+    );
+
     // Lanjut ke halaman pembayaran sesuai alur baru
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -200,6 +206,7 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
           selectedTimeSlot: _selectedTimeSlot!,
           startDateTime: startDt,
           endDateTime: endDt,
+          existingPendingOrder: existingPending,
         ),
       ),
     );
@@ -272,12 +279,16 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
                   onPressed: () => Navigator.of(context).pop(),
                 ),
                 const SizedBox(width: 4),
-                Text(
-                  'Formulir Booking Dokter',
-                  style: GoogleFonts.lato(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+                Expanded(
+                  child: Text(
+                    'Formulir Booking Dokter',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.lato(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+                    ),
                   ),
                 ),
               ],
@@ -319,24 +330,33 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.child_care_rounded,
-                    size: 16,
-                    color: isDark ? const Color(0xFF60A5FA) : _colorPrimaryBlue,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Anak Terpilih',
-                    style: GoogleFonts.lato(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.child_care_rounded,
+                      size: 16,
                       color: isDark ? const Color(0xFF60A5FA) : _colorPrimaryBlue,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Anak Terpilih',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.lato(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? const Color(0xFF60A5FA)
+                              : _colorPrimaryBlue,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               InkWell(
                 onTap: _changeChild,
                 borderRadius: BorderRadius.circular(6),
@@ -399,11 +419,17 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
                               : const Color(0xFF3B82F6),
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          _child.ageDescription,
-                          style: GoogleFonts.lato(
-                            fontSize: 12.5,
-                            color: isDark ? const Color(0xFF8696A0) : _colorLabelGrey,
+                        Expanded(
+                          child: Text(
+                            _child.ageDescription,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.lato(
+                              fontSize: 12.5,
+                              color: isDark
+                                  ? const Color(0xFF8696A0)
+                                  : _colorLabelGrey,
+                            ),
                           ),
                         ),
                       ],
@@ -513,14 +539,19 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Pilih Tanggal Booking',
-              style: GoogleFonts.lato(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+            Expanded(
+              child: Text(
+                'Pilih Tanggal Booking',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.lato(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             InkWell(
               onTap: _pickCustomDate,
               borderRadius: BorderRadius.circular(6),
@@ -550,7 +581,7 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
         ),
         const SizedBox(height: 10),
         SizedBox(
-          height: 84,
+          height: 92,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _availableDates.length,
@@ -684,42 +715,58 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
                         ),
                     ],
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        dayOfWeek,
-                        style: GoogleFonts.lato(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isSelected
-                              ? Colors.white70
-                              : (isDark ? const Color(0xFF8696A0) : _colorLabelGrey),
-                        ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 3,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            dayOfWeek,
+                            style: GoogleFonts.lato(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: isSelected
+                                  ? Colors.white70
+                                  : (isDark
+                                      ? const Color(0xFF8696A0)
+                                      : _colorLabelGrey),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${date.day}',
+                            style: GoogleFonts.lato(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isDark
+                                      ? const Color(0xFFE9EDEF)
+                                      : _colorTextBlack),
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            month,
+                            style: GoogleFonts.lato(
+                              fontSize: 9.5,
+                              color: isSelected
+                                  ? Colors.white70
+                                  : (isDark
+                                      ? const Color(0xFF8696A0)
+                                      : _colorLabelGrey),
+                            ),
+                          ),
+                          statusBadge,
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${date.day}',
-                        style: GoogleFonts.lato(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected
-                              ? Colors.white
-                              : (isDark ? const Color(0xFFE9EDEF) : _colorTextBlack),
-                        ),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        month,
-                        style: GoogleFonts.lato(
-                          fontSize: 9.5,
-                          color: isSelected
-                              ? Colors.white70
-                              : (isDark ? const Color(0xFF8696A0) : _colorLabelGrey),
-                        ),
-                      ),
-                      statusBadge,
-                    ],
+                    ),
                   ),
                 ),
               );
@@ -746,20 +793,32 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Pilih Sesi Waktu',
-              style: GoogleFonts.lato(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+            Expanded(
+              child: Text(
+                'Pilih Sesi Waktu',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.lato(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+                ),
               ),
             ),
-            Text(
-              'Sinkron Real-Time',
-              style: GoogleFonts.lato(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+            const SizedBox(width: 8),
+            Flexible(
+              flex: 0,
+              child: Text(
+                'Sinkron Real-Time',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.lato(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.bold,
+                  color: isDark
+                      ? const Color(0xFF38BDF8)
+                      : const Color(0xFF0284C7),
+                ),
               ),
             ),
           ],
@@ -1015,28 +1074,14 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
     required bool isFemale,
     required double size,
   }) {
-    // Avatar bawaan memakai widget bersama ChildAvatar.
-    final fallback = ChildAvatar(isGirl: isFemale, size: size);
-
-    if (photoUrl != null && photoUrl.isNotEmpty) {
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isFemale ? const Color(0xFFFFEEF0) : const Color(0xFFEBF5FF),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: StorageService.buildImageWidget(
-          photoUrl,
-          fit: BoxFit.cover,
-          width: size,
-          height: size,
-          errorWidget: fallback,
-        ),
-      );
-    }
-
-    return fallback;
+    return ChildLiveAvatar(
+      child: _child,
+      childId: _child.id,
+      childName: _child.name,
+      photoUrl: photoUrl ?? _child.photoUrl,
+      gender: _child.gender,
+      isGirl: isFemale,
+      size: size,
+    );
   }
 }

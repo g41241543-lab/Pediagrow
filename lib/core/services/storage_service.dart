@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -17,9 +17,35 @@ class StorageService {
   static const String profilSuperadmin = 'profil_superadmin';
   static const String chat = 'chat_konsultasi';
 
-  /// Batas ukuran file mentah (700 KB). Setelah Base64 (+33%) sekitar 930 KB,
-  /// masih di bawah batas dokumen Firestore (1 MB).
-  static const int maxRawBytes = 700 * 1024;
+  /// Batas ukuran file mentah (150 KB). Setelah Base64 (+33%) sekitar 200 KB,
+  /// sehingga dokumen Firestore tetap aman jauh di bawah batas 1 MiB.
+  static const int maxRawBytes = 150 * 1024;
+
+  /// Standar dimensi & kualitas picker untuk avatar (target ~20–65 KB).
+  static const double avatarMaxDimension = 480;
+  static const int pickerImageQuality = 65;
+
+  /// Standar dimensi & kualitas picker untuk konten/chat/anak (target ~40–130 KB).
+  static const double contentMaxDimension = 720;
+  static const int contentImageQuality = 60;
+
+  /// Mengecek secara sinkron tanpa I/O disk apakah [value] tampak seperti path gambar lokal.
+  static bool isLocalImagePath(String? value) {
+    if (value == null || value.isEmpty) return false;
+    if (value.startsWith('data:image/') ||
+        value.startsWith('http://') ||
+        value.startsWith('https://') ||
+        value.startsWith('assets/')) {
+      return false;
+    }
+    final lower = value.toLowerCase();
+    return value.contains('/') ||
+        value.contains('\\') ||
+        lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.png') ||
+        lower.endsWith('.webp');
+  }
 
   /// Cache hasil decode Base64 supaya tidak decode ulang setiap rebuild.
   static final Map<String, Uint8List> _decodeCache = {};
@@ -137,12 +163,9 @@ class StorageService {
       return AssetImage(urlOrPath);
     }
 
-    try {
-      final file = File(urlOrPath);
-      if (file.existsSync()) {
-        return FileImage(file);
-      }
-    } catch (_) {}
+    if (isLocalImagePath(urlOrPath)) {
+      return FileImage(File(urlOrPath));
+    }
 
     return null;
   }
@@ -167,6 +190,10 @@ class StorageService {
 
     if (urlOrPath == null || urlOrPath.isEmpty) return fallback;
 
+    final int? cacheW = (width != null && width.isFinite && width > 0)
+        ? (width * 2.5).round().clamp(120, 1200)
+        : null;
+
     if (urlOrPath.startsWith('data:image/')) {
       final bytes = decodeBase64(urlOrPath);
       if (bytes != null) {
@@ -174,6 +201,7 @@ class StorageService {
           bytes,
           width: width,
           height: height,
+          cacheWidth: cacheW,
           fit: fit,
           gaplessPlayback: true,
           errorBuilder: (_, _, _) => errorWidget ?? fallback,
@@ -187,6 +215,7 @@ class StorageService {
         urlOrPath,
         width: width,
         height: height,
+        cacheWidth: cacheW,
         fit: fit,
         errorBuilder: (_, _, _) => errorWidget ?? fallback,
       );
@@ -197,23 +226,22 @@ class StorageService {
         urlOrPath,
         width: width,
         height: height,
+        cacheWidth: cacheW,
         fit: fit,
         errorBuilder: (_, _, _) => errorWidget ?? fallback,
       );
     }
 
-    try {
-      final file = File(urlOrPath);
-      if (file.existsSync()) {
-        return Image.file(
-          file,
-          width: width,
-          height: height,
-          fit: fit,
-          errorBuilder: (_, _, _) => errorWidget ?? fallback,
-        );
-      }
-    } catch (_) {}
+    if (isLocalImagePath(urlOrPath)) {
+      return Image.file(
+        File(urlOrPath),
+        width: width,
+        height: height,
+        cacheWidth: cacheW,
+        fit: fit,
+        errorBuilder: (_, _, _) => errorWidget ?? fallback,
+      );
+    }
 
     return fallback;
   }

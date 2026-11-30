@@ -46,10 +46,13 @@ import '../../../shared/widgets/pedia_banner.dart';
 class MenuProfilPage extends StatefulWidget {
   final bool showSuccessBanner;
   final String? successMessage;
+  final bool inShell;
+
   const MenuProfilPage({
     super.key,
     this.showSuccessBanner = false,
     this.successMessage,
+    this.inShell = false,
   });
 
   @override
@@ -109,6 +112,11 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
   void _navigateTo(Widget page) async {
     final result = await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => page));
+    if (mounted && !_isLoggingOut) {
+      setState(() {
+        _currentUser = UserService().currentUser;
+      });
+    }
     if (result != null && mounted) {
       if (result is String && result.isNotEmpty) {
         _triggerSuccessBanner(message: result);
@@ -220,9 +228,9 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 85,
+        maxWidth: StorageService.avatarMaxDimension,
+        maxHeight: StorageService.avatarMaxDimension,
+        imageQuality: StorageService.pickerImageQuality,
       );
 
       if (pickedFile != null) {
@@ -338,7 +346,7 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
         ),
       ),
       // Navigation Bar tetap di posisi Scaffold
-      bottomNavigationBar: _buildFixedNavBar(),
+      bottomNavigationBar: widget.inShell ? null : _buildFixedNavBar(),
     );
   }
 
@@ -453,8 +461,7 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
     // Gunakan _currentUser (state lokal) bukan ValueListenableBuilder.
     // Dengan cara ini tampilan profil bisa "dibekukan" saat _isLoggingOut = true.
     final user = _currentUser;
-    final imageProvider = StorageService.buildImageProvider(user.avatarPath);
-    final hasPhoto = imageProvider != null;
+    final hasPhoto = user.avatarPath != null && user.avatarPath!.trim().isNotEmpty;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -468,16 +475,11 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
               Container(
                 width: 68,
                 height: 68,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFFE9EDEF),
-                  image: hasPhoto
-                      ? DecorationImage(
-                          image: imageProvider,
-                          fit: BoxFit.cover,
-                        )
-                      : null,
+                  color: Color(0xFFE9EDEF),
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: _isUploadingAvatar
                     ? const Center(
                         child: SizedBox(
@@ -490,7 +492,22 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
                         ),
                       )
                     : hasPhoto
-                        ? null
+                        ? StorageService.buildImageWidget(
+                            user.avatarPath,
+                            width: 68,
+                            height: 68,
+                            fit: BoxFit.cover,
+                            placeholder: const Icon(
+                              Icons.person,
+                              size: 40,
+                              color: Color(0xFF667781),
+                            ),
+                            errorWidget: const Icon(
+                              Icons.person,
+                              size: 40,
+                              color: Color(0xFF667781),
+                            ),
+                          )
                         : const Icon(
                             Icons.person,
                             size: 40,
@@ -597,10 +614,19 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
           onTap: () => _navigateTo(const TentangAplikasiPage()),
         ),
 
-        // 5. Keluar (logout outline -> konfirmasi dialog)
+        // 5. Syarat dan Ketentuan (document outline -> terms_page.dart)
+        _buildMenuItem(
+          icon: Icons.description_outlined,
+          title: 'Syarat dan Ketentuan',
+          onTap: () => _navigateTo(const TermsPage()),
+        ),
+
+        // 6. Keluar (logout outline -> konfirmasi dialog) — merah, paling bawah
         _buildMenuItem(
           icon: Icons.logout_rounded,
           title: 'Keluar',
+          isRed: true,
+          showDivider: false,
           onTap: () {
             // Set guard SEBELUM membuka dialog agar _onUserUpdated tidak
             // memicu rebuild saat sesi dihapus di belakang layar.
@@ -614,14 +640,6 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
             });
           },
         ),
-
-        // 6. Syarat dan Ketentuan (document outline -> terms_page.dart)
-        _buildMenuItem(
-          icon: Icons.description_outlined,
-          title: 'Syarat dan Ketentuan',
-          onTap: () => _navigateTo(const TermsPage()),
-          showDivider: true,
-        ),
       ],
     );
   }
@@ -632,9 +650,12 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
     required String title,
     required VoidCallback onTap,
     bool showDivider = true,
+    bool isRed = false,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final itemTextColor = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF000000);
+    final itemTextColor = isRed
+        ? const Color(0xFFE53935)
+        : (isDark ? const Color(0xFFE9EDEF) : const Color(0xFF000000));
     final itemDividerColor = isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
 
     return Column(

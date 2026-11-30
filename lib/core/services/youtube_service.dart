@@ -70,11 +70,22 @@ class YoutubeService {
       }
 
       // Ambil daftar Video ID untuk query detail durasi
+      // Endpoint /search mengembalikan id di item['id']['videoId'],
+      // sedangkan /playlistItems mengembalikannya di snippet['resourceId']['videoId'].
       final videoIds = <String>[];
       for (final item in items) {
-        final snippet = item['snippet'] as Map<String, dynamic>?;
-        final resId = snippet?['resourceId'] as Map<String, dynamic>?;
-        final vid = resId?['videoId'] as String?;
+        final idField = item['id'];
+        String? vid;
+        if (idField is Map) {
+          vid = idField['videoId'] as String?;
+        } else if (idField is String) {
+          vid = idField;
+        }
+        if (vid == null || vid.isEmpty) {
+          final snippet = item['snippet'] as Map<String, dynamic>?;
+          final resId = snippet?['resourceId'] as Map<String, dynamic>?;
+          vid = resId?['videoId'] as String?;
+        }
         if (vid != null && vid.isNotEmpty) {
           videoIds.add(vid);
         }

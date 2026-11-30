@@ -284,10 +284,12 @@ class _RegisterPageState extends State<RegisterPage> {
                               isDark
                                   ? 'assets/images/register_family_dark.png'
                                   : 'assets/images/register_family.png',
+                              cacheWidth: 720,
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) {
                                 return Image.asset(
                                   'assets/images/register_family.png',
+                                  cacheWidth: 720,
                                   fit: BoxFit.contain,
                                 );
                               },

@@ -1,10 +1,10 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../models/child_model.dart';
 import '../../../../models/user_model.dart';
-import '../../../../shared/widgets/child_avatar.dart';
+import '../../../../shared/widgets/child_live_avatar.dart';
 import '../../../../shared/widgets/illustration_forest_footer.dart';
 import '../../../../shared/widgets/pedia_bottom_nav_bar.dart';
 import '../beranda_superadmin_page.dart';
@@ -458,8 +458,10 @@ class _DaftarPenggunaPageState extends State<DaftarPenggunaPage> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Avatar Anak
-                ChildAvatar(
+                ChildLiveAvatar(
                   child: child,
+                  childId: child.id,
+                  childName: child.name,
                   photoUrl: child.photoUrl,
                   gender: child.gender,
                   size: 48,

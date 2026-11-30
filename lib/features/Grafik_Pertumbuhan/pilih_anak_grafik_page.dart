@@ -1,11 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/services/child_service.dart';
-import '../../core/services/storage_service.dart';
 import '../../models/child_model.dart';
 import 'pertumbuhan_grafik_page.dart';
-import '../../shared/widgets/child_avatar.dart';
+import '../../shared/widgets/child_live_avatar.dart';
 import '../../shared/widgets/pedia_banner.dart';
 
 /// Helper function global untuk menghitung umur anak secara presisi kalender
@@ -240,7 +239,9 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1A2228) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        border: isDark ? const Border(top: BorderSide(color: Color(0xFF2C363D))) : null,
+        border: isDark
+            ? const Border(top: BorderSide(color: Color(0xFF2C363D)))
+            : null,
         boxShadow: const [
           BoxShadow(
             color: Color(0x33000000),
@@ -321,45 +322,54 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
   }
 
   Widget _buildChildrenList(bool isDark) {
-    if (_childList.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    return ValueListenableBuilder<List<ChildModel>>(
+      valueListenable: ChildService().childrenNotifier,
+      builder: (context, liveChildren, _) {
+        final currentList = (widget.children != null && widget.children!.isNotEmpty)
+            ? widget.children!
+            : (liveChildren.isNotEmpty ? liveChildren : _childList);
 
-    if (_childList.length == 1) {
-      return _buildChildRow(_childList.first, isDark);
-    }
+        if (currentList.isEmpty) {
+          return const SizedBox.shrink();
+        }
 
-    if (_childList.length == 2) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildChildRow(_childList[0], isDark),
-          Container(
-            width: double.infinity,
-            height: 1,
-            color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+        if (currentList.length == 1) {
+          return _buildChildRow(currentList.first, isDark);
+        }
+
+        if (currentList.length == 2) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildChildRow(currentList[0], isDark),
+              Container(
+                width: double.infinity,
+                height: 1,
+                color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+              ),
+              _buildChildRow(currentList[1], isDark),
+            ],
+          );
+        }
+
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 280),
+          child: ListView.separated(
+            shrinkWrap: true,
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: currentList.length,
+            separatorBuilder: (context, index) => Container(
+              width: double.infinity,
+              height: 1,
+              color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+            ),
+            itemBuilder: (context, index) {
+              return _buildChildRow(currentList[index], isDark);
+            },
           ),
-          _buildChildRow(_childList[1], isDark),
-        ],
-      );
-    }
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 280),
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.zero,
-        itemCount: _childList.length,
-        separatorBuilder: (context, index) => Container(
-          width: double.infinity,
-          height: 1,
-          color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
-        ),
-        itemBuilder: (context, index) {
-          return _buildChildRow(_childList[index], isDark);
-        },
-      ),
+        );
+      },
     );
   }
 
@@ -389,8 +399,8 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Avatar Bulat (Pink untuk Perempuan, Biru Langit untuk Laki-Laki)
-                _buildBabyAvatar(isGirl, child.photoUrl),
+                // Avatar Bulat (Foto Profil / Fallback Pink untuk Perempuan, Biru Langit untuk Laki-Laki)
+                _buildBabyAvatar(child, isGirl),
 
                 const SizedBox(width: 14),
 
@@ -405,7 +415,9 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
                         style: GoogleFonts.lato(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
+                          color: isDark
+                              ? const Color(0xFFE9EDEF)
+                              : colorTextBlack,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -416,7 +428,9 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
                         style: GoogleFonts.lato(
                           fontSize: 15,
                           fontWeight: FontWeight.normal,
-                          color: isDark ? const Color(0xFFD1D7DB) : const Color(0xFF2C363D),
+                          color: isDark
+                              ? const Color(0xFFD1D7DB)
+                              : const Color(0xFF2C363D),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -430,7 +444,9 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
                   padding: const EdgeInsets.only(left: 8.0),
                   child: Icon(
                     Icons.chevron_right_rounded,
-                    color: isDark ? const Color(0xFF8696A0) : const Color(0xFF7F7F7F),
+                    color: isDark
+                        ? const Color(0xFF8696A0)
+                        : const Color(0xFF7F7F7F),
                     size: 26,
                   ),
                 ),
@@ -442,37 +458,15 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
     );
   }
 
-  Widget _buildBabyAvatar(bool isGirl, String? photoUrl) {
-    final iconColor = isGirl
-        ? const Color(0xFFE83D84)
-        : const Color(0xFF2B7AE8);
-
-    // Avatar bawaan (tanpa foto) memakai widget bersama ChildAvatar.
-    final fallback = ChildAvatar(isGirl: isGirl, size: 46);
-
-    if (photoUrl == null || photoUrl.isEmpty) {
-      return fallback;
-    }
-
-    return Container(
-      width: 46,
-      height: 46,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: iconColor.withValues(alpha: 0.25),
-          width: 1.5,
-        ),
-      ),
-      child: ClipOval(
-        child: StorageService.buildImageWidget(
-          photoUrl,
-          fit: BoxFit.cover,
-          width: 46,
-          height: 46,
-          errorWidget: fallback,
-        ),
-      ),
+  Widget _buildBabyAvatar(ChildModel child, bool isGirl) {
+    return ChildLiveAvatar(
+      child: child,
+      childId: child.id,
+      childName: child.name,
+      photoUrl: child.photoUrl,
+      gender: child.gender,
+      isGirl: isGirl,
+      size: 46,
     );
   }
 }

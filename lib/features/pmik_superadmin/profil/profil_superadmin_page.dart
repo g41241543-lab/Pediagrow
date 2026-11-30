@@ -6,11 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/local_push_service.dart';
 import '../../../core/services/staff_auth_service.dart';
 import '../../../core/services/storage_service.dart';
-import '../../auth/auth_choice_page.dart';
 import '../../pengaturan/pengaturan_staff_page.dart';
 import '../../../models/staff_account_model.dart';
 import '../../../shared/widgets/illustration_forest_footer.dart';
 import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
+import '../../../shared/widgets/staff_logout_widgets.dart';
+import '../../../shared/widgets/staff_profile_section_header.dart';
 
 /// Halaman Profil Superadmin untuk aplikasi PediaGrow.
 ///
@@ -24,7 +25,7 @@ import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
 ///    menampilkan data Anita Setyowati, S.Tr. RMIK, Pengalaman, dan No. STR.
 ///    Dapat diubah fotonya dari galeri maupun kamera dengan badge kamera standar PediaGrow.
 /// 4. Kartu Informasi Umum (Tanggal Lahir dan Pendidikan).
-/// 5. Informasi Hak Akses (status hak akses penuh Superadmin) dan tombol "LOGOUT".
+/// 5. Informasi Hak Akses (status hak akses penuh Superadmin) dan kartu aksi "Keluar dari Akun".
 /// 6. Bottom Navigation Bar permanen 4 menu pada [Scaffold.bottomNavigationBar]
 ///    dengan menu "Profil" aktif sesuai desain PediaGrow.
 class ProfilSuperadminPage extends StatefulWidget {
@@ -253,11 +254,12 @@ class _ProfilSuperadminPageState extends State<ProfilSuperadminPage> {
     try {
       final XFile? picked = await _picker.pickImage(
         source: source,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 85,
+        maxWidth: StorageService.avatarMaxDimension,
+        maxHeight: StorageService.avatarMaxDimension,
+        imageQuality: StorageService.pickerImageQuality,
       );
       if (picked != null) {
+        if (!mounted) return;
         setState(() {
           _superadminAvatarPath = picked.path;
         });
@@ -286,126 +288,12 @@ class _ProfilSuperadminPageState extends State<ProfilSuperadminPage> {
   }
 
   void _showLogoutConfirmationDialog() {
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF1A2228)
-            : Colors.white,
-        elevation: 8,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 8),
-              Text(
-                'Keluar dari Akun',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.lato(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFE9EDEF)
-                      : const Color(0xFF0B1014),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Apakah Anda yakin ingin keluar dari akun Superadmin?',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.lato(
-                  fontSize: 14,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFF8696A0)
-                      : const Color(0xFF667781),
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  // Tombol Batal
-                  Expanded(
-                    child: SizedBox(
-                      height: 44,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(dialogCtx).pop(),
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFF2C363D)
-                                : const Color(0xFFD1D7DB),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          padding: EdgeInsets.zero,
-                        ),
-                        child: Text(
-                          'Batal',
-                          style: GoogleFonts.lato(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFFE9EDEF)
-                                : const Color(0xFF2C363D),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // Tombol Keluar
-                  Expanded(
-                    child: SizedBox(
-                      height: 44,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          // Set guard sebelum menutup dialog agar _onStaffUpdated
-                          // tidak memicu rebuild halaman Profil selama transisi.
-                          _isLoggingOut = true;
-                          Navigator.of(dialogCtx).pop();
-                          // Navigasi ke halaman awal terlebih dahulu (hapus seluruh stack),
-                          // baru reset sesi setelah frame selesai dirender.
-                          Navigator.of(context).pushAndRemoveUntil(
-                            MaterialPageRoute(
-                              builder: (_) => const AuthChoicePage(),
-                            ),
-                            (route) => false,
-                          );
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            StaffAuthService().logout();
-                          });
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFDC2626),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          padding: EdgeInsets.zero,
-                        ),
-                        child: Text(
-                          'Keluar',
-                          style: GoogleFonts.lato(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    showStaffLogoutDialog(
+      context,
+      roleLabel: 'Superadmin',
+      onBeforeLogout: () {
+        _isLoggingOut = true;
+      },
     );
   }
 
@@ -448,15 +336,9 @@ class _ProfilSuperadminPageState extends State<ProfilSuperadminPage> {
                               const SizedBox(height: 24.0),
 
                               // 2. JUDUL INFORMASI UMUM
-                              Text(
-                                'Informasi Umum',
-                                style: GoogleFonts.lato(
-                                  fontSize: 18.0,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? const Color(0xFFE9EDEF)
-                                      : const Color(0xFF0B1014),
-                                ),
+                              const StaffProfileSectionHeader(
+                                icon: Icons.info_rounded,
+                                title: 'Informasi Umum',
                               ),
 
                               const SizedBox(height: 12.0),
@@ -509,28 +391,9 @@ class _ProfilSuperadminPageState extends State<ProfilSuperadminPage> {
 
                               const SizedBox(height: 24.0),
 
-                              // 5. TOMBOL LOGOUT (Warna Biru PediaGrow #3985E7)
-                              SizedBox(
-                                height: 50.0,
-                                child: ElevatedButton(
-                                  onPressed: _showLogoutConfirmationDialog,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF3985E7),
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12.0),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'LOGOUT',
-                                    style: GoogleFonts.lato(
-                                      fontSize: 16.0,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.8,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
+                              // 5. TOMBOL KELUAR AKUN
+                              StaffLogoutButton(
+                                onTap: _showLogoutConfirmationDialog,
                               ),
 
                               const SizedBox(height: 16.0),

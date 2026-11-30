@@ -12,6 +12,7 @@ import '../../../../models/doctor_model.dart';
 import '../../../../models/doctor_permissions.dart';
 import '../../../../models/staff_account_model.dart';
 import '../../../dokter/jadwal/atur_jadwal_dokter_page.dart';
+import 'widgets/jadwal_konsultasi_standar_section.dart';
 import 'widgets/pendidikan_triplet_input.dart';
 
 /// Halaman Edit Dokter oleh Superadmin PediaGrow.
@@ -274,9 +275,9 @@ class _EditDokterAksesPageState extends State<EditDokterAksesPage> {
     try {
       final XFile? picked = await _picker.pickImage(
         source: source,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 85,
+        maxWidth: StorageService.avatarMaxDimension,
+        maxHeight: StorageService.avatarMaxDimension,
+        imageQuality: StorageService.pickerImageQuality,
       );
 
       if (picked != null) {
@@ -1073,182 +1074,20 @@ Icon(
   // SECTION JADWAL KONSULTASI DOKTER (SUPERADMIN)
   // ---------------------------------------------------------------------------
   Widget _buildJadwalStandarSection(bool isDark) {
-    final cardBg = isDark ? const Color(0xFF1A2228) : Colors.white;
-    final cardBorder = isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
-    final textTitle = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF000000);
-    final textItemTitle = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A2228);
-    final textMuted = const Color(0xFF8696A0);
-
-    final List<JadwalPraktikModel> jadwalList =
-        JadwalDokterService().getJadwalDokter(widget.doctor.id);
-    final activeDays = jadwalList.where((j) => j.aktif).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Jadwal Konsultasi Standar',
-              style: GoogleFonts.lato(
-                fontSize: 16.0,
-                fontWeight: FontWeight.bold,
-                color: textTitle,
-              ),
+    return JadwalKonsultasiStandarSection(
+      jadwalList: JadwalDokterService().getJadwalDokter(widget.doctor.id),
+      onManagePressed: () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => AturJadwalDokterPage(
+              dokterId: widget.doctor.id,
+              doctorName: _namaCtrl.text,
+              isSuperadmin: true,
             ),
-            GestureDetector(
-              onTap: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AturJadwalDokterPage(
-                      dokterId: widget.doctor.id,
-                      doctorName: _namaCtrl.text,
-                      isSuperadmin: true,
-                    ),
-                  ),
-                );
-                if (mounted) setState(() {});
-              },
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.edit_calendar_rounded,
-                    color: Color(0xFF0284C7),
-                    size: 18.0,
-                  ),
-                  const SizedBox(width: 4.0),
-                  Text(
-                    'Kelola',
-                    style: GoogleFonts.lato(
-                      fontSize: 13.0,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF0284C7),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8.0),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16.0),
-          decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(16.0),
-            border: Border.all(color: cardBorder),
-            boxShadow: [
-              BoxShadow(
-                color: isDark ? Colors.black.withValues(alpha: 0.2) : const Color(0x0A000000),
-                blurRadius: 10.0,
-                offset: const Offset(0, 3),
-              ),
-            ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8.0),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF0284C7).withValues(alpha: 0.2)
-                          : const Color(0xFFE0F2FE),
-                      borderRadius: BorderRadius.circular(10.0),
-                    ),
-                    child: const Icon(
-                      Icons.calendar_today_rounded,
-                      color: Color(0xFF0284C7),
-                      size: 20.0,
-                    ),
-                  ),
-                  const SizedBox(width: 12.0),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Jadwal Rutin Mingguan',
-                          style: GoogleFonts.lato(
-                            fontSize: 14.0,
-                            fontWeight: FontWeight.bold,
-                            color: textItemTitle,
-                          ),
-                        ),
-                        const SizedBox(height: 2.0),
-                        Text(
-                          activeDays.isEmpty
-                              ? 'Belum ada hari praktik aktif yang diatur.'
-                              : '${activeDays.length} hari aktif per minggu (${activeDays.map((e) => e.namaHari).join(', ')})',
-                          style: GoogleFonts.lato(
-                            fontSize: 12.0,
-                            color: textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14.0),
-              InkWell(
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => AturJadwalDokterPage(
-                        dokterId: widget.doctor.id,
-                        doctorName: _namaCtrl.text,
-                        isSuperadmin: true,
-                      ),
-                    ),
-                  );
-                  if (mounted) setState(() {});
-                },
-                borderRadius: BorderRadius.circular(10.0),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 10.0),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF0284C7).withValues(alpha: 0.15)
-                        : const Color(0xFFF0F9FF),
-                    borderRadius: BorderRadius.circular(10.0),
-                    border: Border.all(
-                      color: isDark
-                          ? const Color(0xFF0284C7).withValues(alpha: 0.3)
-                          : const Color(0xFFBAE6FD),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.settings_suggest_rounded,
-                        color: Color(0xFF0284C7),
-                        size: 18.0,
-                      ),
-                      const SizedBox(width: 8.0),
-                      Text(
-                        'Buka Pengaturan Jadwal & Cuti',
-                        style: GoogleFonts.lato(
-                          fontSize: 13.0,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF0284C7),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+        );
+        if (mounted) setState(() {});
+      },
     );
   }
 

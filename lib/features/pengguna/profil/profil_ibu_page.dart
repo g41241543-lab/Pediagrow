@@ -204,9 +204,9 @@ class _ProfilIbuPageState extends State<ProfilIbuPage> {
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 85,
+        maxWidth: StorageService.avatarMaxDimension,
+        maxHeight: StorageService.avatarMaxDimension,
+        imageQuality: StorageService.pickerImageQuality,
       );
 
       if (pickedFile != null) {
@@ -269,6 +269,7 @@ class _ProfilIbuPageState extends State<ProfilIbuPage> {
     );
 
     if (picked != null) {
+      if (!mounted) return;
       final day = picked.day.toString().padLeft(2, '0');
       final month = picked.month.toString().padLeft(2, '0');
       final year = picked.year.toString();
@@ -421,22 +422,7 @@ class _ProfilIbuPageState extends State<ProfilIbuPage> {
                             controller: _nikController,
                             label: 'NIK (Nomor Induk Kependudukan)',
                             hint: '16 digit NIK Orang Tua',
-                            keyboardType: TextInputType.number,
-                            maxLength: 16,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(16),
-                            ],
-                            isRequired: true,
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'NIK tidak boleh kosong';
-                              }
-                              if (val.trim().length != 16) {
-                                return 'NIK harus 16 digit angka';
-                              }
-                              return null;
-                            },
+                            readOnly: true,
                           ),
                           const SizedBox(height: 14),
 
@@ -591,8 +577,7 @@ class _ProfilIbuPageState extends State<ProfilIbuPage> {
           ValueListenableBuilder<UserModel>(
             valueListenable: UserService().currentUserNotifier,
             builder: (context, user, _) {
-              final imageProvider = StorageService.buildImageProvider(user.avatarPath);
-              final hasCustom = imageProvider != null;
+              final hasCustom = user.avatarPath != null && user.avatarPath!.trim().isNotEmpty;
 
               return GestureDetector(
                 onTap: _showImagePickerOptions,
@@ -609,15 +594,25 @@ class _ProfilIbuPageState extends State<ProfilIbuPage> {
                            color: isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF),
                            width: 2,
                         ),
-                        image: hasCustom
-                            ? DecorationImage(
-                                image: imageProvider,
-                                fit: BoxFit.cover,
-                              )
-                            : null,
                       ),
+                      clipBehavior: Clip.antiAlias,
                       child: hasCustom
-                          ? null
+                          ? StorageService.buildImageWidget(
+                              user.avatarPath,
+                              width: 96,
+                              height: 96,
+                              fit: BoxFit.cover,
+                              placeholder: Icon(
+                                Icons.person_rounded,
+                                size: 54,
+                                color: isDark ? const Color(0xFF667781) : const Color(0xFF8696A0),
+                              ),
+                              errorWidget: Icon(
+                                Icons.person_rounded,
+                                size: 54,
+                                color: isDark ? const Color(0xFF667781) : const Color(0xFF8696A0),
+                              ),
+                            )
                           : Icon(
                               Icons.person_rounded,
                               size: 54,

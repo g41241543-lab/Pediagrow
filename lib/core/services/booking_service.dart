@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/booking_consultation_model.dart';
 import '../../models/child_model.dart';
 import '../../models/doctor_model.dart';
+import '../../models/pending_order_model.dart';
 import 'google_calendar_service.dart';
 import 'jadwal_dokter_service.dart';
 import 'local_push_service.dart';
@@ -20,15 +21,29 @@ class BookingService {
   factory BookingService() => _instance;
 
   static const String _collectionName = 'consultation_booking';
+  static const String _ordersCollectionName = 'orders';
 
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _bookingsSub;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _ordersSub;
   Timer? _cleanupTimer;
+  Timer? _pendingCleanupTimer;
+  String _listeningOrdersUid = '';
+  final Set<String> _finalizingOrderIds = <String>{};
 
   BookingService._internal() {
     _initFirestoreListener();
+    _initOrdersListener();
+    UserService().currentUserNotifier.addListener(_onCurrentUserChanged);
     _startAutoCleanupTimer();
+  }
+
+  void _onCurrentUserChanged() {
+    final uid = UserService().currentUser.id;
+    if (uid != _listeningOrdersUid) {
+      _initOrdersListener();
+    }
   }
 
   /// Inisialisasi listener real-time dari Cloud Firestore
@@ -43,31 +58,9 @@ class BookingService {
             return BookingConsultationModel.fromDoc(doc);
           }).toList();
 
-          // Dokter valid di Firestore hanya dr. Reny dan dr. Zaskia
-          // Otomatis hapus booking yang fiktif, bukan dokter resmi, atau sudah lewat dari Firebase Firestore
+          // Otomatis hapus hanya booking yang benar-benar sudah lewat (expired) dari Firestore
           final validList = <BookingConsultationModel>[];
           for (final b in allList) {
-            final docName = b.doctor.name.toLowerCase();
-            final childName = b.child.name.toLowerCase();
-
-            final isAllowedDoctor = docName.contains('reny') || docName.contains('zaskia');
-            final isFake = !isAllowedDoctor ||
-                b.id == 'book_1' ||
-                b.id == 'book_2' ||
-                b.id == 'book_3' ||
-                childName.contains('devaro') ||
-                childName.contains('anita'); // Anita di riwayat booking lama yang kadaluarsa
-
-            if (isFake) {
-              try {
-                await _db.collection(_collectionName).doc(b.id).delete();
-                debugPrint('[BookingService] Otomatis menghapus booking fiktif dari Firestore: ${b.id} (${b.doctor.name})');
-              } catch (e) {
-                debugPrint('[BookingService] Gagal menghapus booking fiktif: $e');
-              }
-              continue;
-            }
-
             if (b.isExpired) {
               try {
                 await _db.collection(_collectionName).doc(b.id).delete();
@@ -85,6 +78,9 @@ class BookingService {
 
           final distinctList = _deduplicateBookings(validList);
           bookingsNotifier.value = distinctList;
+          if (distinctList.isNotEmpty) {
+            _startAutoCleanupTimer();
+          }
 
           // Perbarui activeBookingNotifier jika ada booking yang sedang aktif
           _updateActiveBooking(distinctList);
@@ -138,7 +134,7 @@ class BookingService {
   /// Timer pembersihan berkala untuk menghapus jadwal yang baru saja lewat
   void _startAutoCleanupTimer() {
     if (bookingsNotifier.value.isEmpty) return;
-    _cleanupTimer?.cancel();
+    if (_cleanupTimer != null && _cleanupTimer!.isActive) return;
     _cleanupTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _cleanupExpiredBookings();
     });
@@ -210,18 +206,293 @@ class BookingService {
 
   void dispose() {
     _cleanupTimer?.cancel();
+    _pendingCleanupTimer?.cancel();
     _bookingsSub?.cancel();
+    _ordersSub?.cancel();
+    UserService().currentUserNotifier.removeListener(_onCurrentUserChanged);
   }
 
   /// Daftar semua riwayat / jadwal booking pengguna (tersinkronkan realtime ke Firestore)
   final ValueNotifier<List<BookingConsultationModel>> bookingsNotifier =
       ValueNotifier<List<BookingConsultationModel>>([]);
 
+  /// Daftar transaksi pembayaran konsultasi Midtrans yang berstatus pending (belum dibayar & belum melewati batas waktu)
+  final ValueNotifier<List<PendingOrderModel>> pendingOrdersNotifier =
+      ValueNotifier<List<PendingOrderModel>>([]);
+
   /// Booking yang sedang aktif saat ini
   final ValueNotifier<BookingConsultationModel?> activeBookingNotifier =
       ValueNotifier<BookingConsultationModel?>(null);
 
   List<BookingConsultationModel> get bookings => bookingsNotifier.value;
+  List<PendingOrderModel> get pendingOrders => pendingOrdersNotifier.value;
+
+  /// Listener real-time untuk koleksi 'orders' milik pengguna yang sedang login
+  void _initOrdersListener() {
+    _ordersSub?.cancel();
+    final currentUid = UserService().currentUser.id;
+    _listeningOrdersUid = currentUid;
+
+    if (currentUid.isEmpty) {
+      pendingOrdersNotifier.value = [];
+      _pendingCleanupTimer?.cancel();
+      _pendingCleanupTimer = null;
+      return;
+    }
+
+    try {
+      _ordersSub = _db
+          .collection(_ordersCollectionName)
+          .where('userId', isEqualTo: currentUid)
+          .snapshots()
+          .listen(
+            (snapshot) async {
+              final validPending = <PendingOrderModel>[];
+              for (final doc in snapshot.docs) {
+                final order = PendingOrderModel.fromDoc(doc);
+                if (order.isPaid) {
+                  if (!order.bookingCreated &&
+                      !order.isSchedulePassed &&
+                      !_finalizingOrderIds.contains(order.orderId)) {
+                    await finalizePaidOrder(
+                      order: order,
+                      transStatus: order.transactionStatus,
+                      triggerNotifications: false,
+                    );
+                  }
+                  continue;
+                }
+
+                if (order.status.toLowerCase().trim() == 'pending' &&
+                    (order.isPaymentDeadlinePassed || order.isSchedulePassed)) {
+                  // Tandai kadaluarsa di Firestore jika melewati batas waktu pembayaran
+                  _db
+                      .collection(_ordersCollectionName)
+                      .doc(order.orderId)
+                      .set({
+                        'status': 'expired',
+                        'transactionStatus': 'expire',
+                        'updatedAt': FieldValue.serverTimestamp(),
+                      }, SetOptions(merge: true))
+                      .catchError((e) {
+                        debugPrint(
+                          '[BookingService] Gagal menandai order expired: $e',
+                        );
+                      });
+                  continue;
+                }
+
+                if (order.isPending) {
+                  validPending.add(order);
+                }
+              }
+
+              validPending.sort((a, b) => a.expiresAt.compareTo(b.expiresAt));
+              pendingOrdersNotifier.value = validPending;
+              _ensurePendingCleanupTimer();
+            },
+            onError: (e) {
+              debugPrint('[BookingService] Orders listener error: $e');
+            },
+          );
+    } catch (e) {
+      debugPrint('[BookingService] Gagal memasang orders listener: $e');
+    }
+  }
+
+  void _ensurePendingCleanupTimer() {
+    if (pendingOrdersNotifier.value.isEmpty) {
+      _pendingCleanupTimer?.cancel();
+      _pendingCleanupTimer = null;
+      return;
+    }
+    if (_pendingCleanupTimer != null && _pendingCleanupTimer!.isActive) return;
+
+    _pendingCleanupTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      final current = pendingOrdersNotifier.value;
+      if (current.isEmpty) {
+        _pendingCleanupTimer?.cancel();
+        _pendingCleanupTimer = null;
+        return;
+      }
+
+      final expired = current.where((o) => o.isExpired).toList();
+      if (expired.isEmpty) return;
+
+      final remaining = current.where((o) => !o.isExpired).toList();
+      pendingOrdersNotifier.value = remaining;
+
+      for (final o in expired) {
+        if (!o.isCancelledOrFailed) {
+          _db
+              .collection(_ordersCollectionName)
+              .doc(o.orderId)
+              .set({
+                'status': 'expired',
+                'transactionStatus': 'expire',
+                'updatedAt': FieldValue.serverTimestamp(),
+              }, SetOptions(merge: true))
+              .catchError((e) {
+                debugPrint('[BookingService] Auto-cleanup order expired gagal: $e');
+              });
+        }
+      }
+    });
+  }
+
+  /// Menyimpan atau memperbarui order pembayaran konsultasi yang masih pending
+  Future<void> upsertPendingOrder(PendingOrderModel order) async {
+    final current = List<PendingOrderModel>.from(pendingOrdersNotifier.value);
+    current.removeWhere((o) => o.orderId == order.orderId);
+    if (order.isPending) {
+      current.add(order);
+      current.sort((a, b) => a.expiresAt.compareTo(b.expiresAt));
+    }
+    pendingOrdersNotifier.value = current;
+    _ensurePendingCleanupTimer();
+
+    try {
+      await _db.collection(_ordersCollectionName).doc(order.orderId).set({
+        ...order.toMap(),
+        'createdAt': Timestamp.fromDate(order.createdAt),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('[BookingService] Gagal upsertPendingOrder: $e');
+    }
+  }
+
+  /// Menandai order pembayaran gagal, dibatalkan, atau melewati batas waktu
+  Future<void> markOrderExpiredOrFailed(
+    String orderId, {
+    String status = 'failed',
+    String transactionStatus = 'expire',
+  }) async {
+    final current = List<PendingOrderModel>.from(pendingOrdersNotifier.value)
+      ..removeWhere((o) => o.orderId == orderId);
+    pendingOrdersNotifier.value = current;
+
+    try {
+      await _db.collection(_ordersCollectionName).doc(orderId).set({
+        'status': status,
+        'transactionStatus': transactionStatus,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('[BookingService] Gagal update status order $orderId: $e');
+    }
+  }
+
+  /// Memfinalisasi order Midtrans yang telah lunas menjadi jadwal konsultasi resmi (idempoten).
+  Future<BookingConsultationModel> finalizePaidOrder({
+    required PendingOrderModel order,
+    required String transStatus,
+    bool triggerNotifications = true,
+  }) async {
+    final bookingId = 'booking-${order.orderId}';
+    final calUrl = generateGoogleCalendarUrl(
+      doctor: order.doctor,
+      child: order.child,
+      startTime: order.scheduledStartDateTime,
+      endTime: order.scheduledEndDateTime,
+    );
+
+    final newBooking = BookingConsultationModel(
+      id: bookingId,
+      userId: order.child.ownerId.isNotEmpty
+          ? order.child.ownerId
+          : (order.userId.isNotEmpty ? order.userId : null),
+      doctor: order.doctor,
+      child: order.child,
+      scheduledDate: order.scheduledDate,
+      scheduledTimeSlot: order.scheduledTimeSlot,
+      scheduledStartDateTime: order.scheduledStartDateTime,
+      scheduledEndDateTime: order.scheduledEndDateTime,
+      googleCalendarUrl: calUrl,
+      status: 'Terjadwal',
+      createdAt: DateTime.now(),
+    );
+
+    if (_finalizingOrderIds.contains(order.orderId)) {
+      return bookingsNotifier.value
+              .where((b) => b.id == bookingId)
+              .firstOrNull ??
+          newBooking;
+    }
+    _finalizingOrderIds.add(order.orderId);
+
+    try {
+      // Hapus dari daftar pending segera
+      pendingOrdersNotifier.value = List<PendingOrderModel>.from(
+        pendingOrdersNotifier.value,
+      )..removeWhere((o) => o.orderId == order.orderId);
+
+      // Update status order menjadi paid & tandai bookingCreated
+      try {
+        await _db.collection(_ordersCollectionName).doc(order.orderId).set({
+          ...order.toMap(),
+          'status': 'paid',
+          'transactionStatus': transStatus,
+          'bookingCreated': true,
+          'paidAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } catch (e) {
+        debugPrint('[Firestore Orders] Gagal simpan order paid: $e');
+      }
+
+      final existingBooking = bookingsNotifier.value
+          .where((b) => b.id == bookingId)
+          .firstOrNull;
+      if (existingBooking != null) {
+        return existingBooking;
+      }
+
+      if (triggerNotifications) {
+        LocalPushService().show(
+          title: 'Pembayaran Berhasil',
+          body:
+              'Pembayaran terverifikasi. Jadwal konsultasi anak ${order.child.name} bersama ${order.doctor.name} telah berhasil dijadwalkan.',
+          targetRole: PushRole.pengguna,
+        );
+        await Future.delayed(const Duration(milliseconds: 300));
+      }
+
+      try {
+        await addBooking(newBooking);
+      } catch (e) {
+        debugPrint('[BookingService] Catatan simpan booking dari order: $e');
+      }
+      return newBooking;
+    } finally {
+      _finalizingOrderIds.remove(order.orderId);
+    }
+  }
+
+  /// Mencari order pending yang masih aktif untuk kombinasi dokter, anak, tanggal, dan slot waktu yang sama.
+  PendingOrderModel? findActivePendingOrder({
+    required String doctorId,
+    required String childId,
+    required DateTime date,
+    required String timeSlot,
+  }) {
+    for (final order in pendingOrdersNotifier.value) {
+      if (!order.isPending) continue;
+      final sameDoctor =
+          order.doctor.id == doctorId ||
+          (doctorId.isEmpty && order.doctor.id.isEmpty);
+      final sameChild = order.child.id == childId;
+      final sameDate =
+          order.scheduledDate.year == date.year &&
+          order.scheduledDate.month == date.month &&
+          order.scheduledDate.day == date.day;
+      final sameSlot = order.scheduledTimeSlot.trim() == timeSlot.trim();
+      if (sameDoctor && sameChild && sameDate && sameSlot) {
+        return order;
+      }
+    }
+    return null;
+  }
 
   /// Menambahkan booking baru dan menyimpannya langsung ke Firestore
   Future<void> addBooking(BookingConsultationModel booking) async {
@@ -287,6 +558,7 @@ class BookingService {
     _sortBookings(currentList);
     final distinctList = _deduplicateBookings(currentList);
     bookingsNotifier.value = distinctList;
+    _startAutoCleanupTimer();
     if (activeBookingNotifier.value == null || activeBookingNotifier.value!.id == modelToSave.id) {
       activeBookingNotifier.value = modelToSave;
     }
@@ -475,6 +747,7 @@ class BookingService {
     _sortBookings(currentList);
     final distinctList = _deduplicateBookings(currentList);
     bookingsNotifier.value = distinctList;
+    _startAutoCleanupTimer();
     activeBookingNotifier.value = newBooking;
 
     // Otomatis sinkronisasi event & alarm pengingat ke Google Kalender pengguna
@@ -607,8 +880,13 @@ class BookingService {
         .where((b) => b.id == bookingId)
         .firstOrNull;
 
-    // Ubah status booking menjadi 'Dibatalkan'
-    updateBookingStatus(bookingId, 'Dibatalkan');
+    // Update state lokal seketika
+    final list = List<BookingConsultationModel>.from(bookingsNotifier.value)
+      ..removeWhere((b) => b.id == bookingId);
+    bookingsNotifier.value = list;
+    if (activeBookingNotifier.value?.id == bookingId) {
+      activeBookingNotifier.value = null;
+    }
 
     // 1. Batalkan pengingat jadwal konsultasi di sistem HP (agar tidak muncul setelah booking dihapus)
     NotificationService().cancelBookingReminder(bookingId);
@@ -629,7 +907,7 @@ class BookingService {
       );
     }
 
-    // 3. Hapus booking dari Cloud Firestore
+    // 3. Hapus booking dari Cloud Firestore (cukup sekali)
     try {
       await _db.collection(_collectionName).doc(bookingId).delete();
       debugPrint('[BookingService] Sukses menghapus booking $bookingId yang dibatalkan');

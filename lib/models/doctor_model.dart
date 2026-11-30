@@ -262,7 +262,7 @@ class DoctorModel {
     id: 'doc-reny',
     name: 'dr. Reny, Sp.A',
     specialization: 'Spesialis Anak',
-    assetImagePath: 'assets/images/doctor_avatar.png',
+    assetImagePath: 'assets/images/doctor_ririn.png',
     experienceYears: 8,
     strNumber: 'STR-33.1.1.100.2.20.123456',
     hospital: 'RSIA PediaGrow',

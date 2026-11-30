@@ -258,7 +258,7 @@ class ResumeMedisModel {
         userId: userId,
         doctorName: 'dr. Reny, Sp. A',
         doctorSpecialization: 'Spesialis Anak',
-        doctorPhoto: 'assets/images/doctor_avatar.png',
+        doctorPhoto: 'assets/images/doctor_ririn.png',
         childName: childName,
         childAgeAtConsultation: '0 tahun 0 bulan 15 hari',
         consultationDate: '18 April 2026',

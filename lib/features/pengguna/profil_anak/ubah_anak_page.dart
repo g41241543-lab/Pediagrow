@@ -16,6 +16,7 @@ import '../../../shared/widgets/child_avatar.dart';
 import '../beranda/beranda_page.dart';
 import 'hapus_anak_dialog.dart';
 import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
+import '../../../shared/widgets/pedia_confirm_dialog.dart';
 
 /// Halaman Ubah Data Profil Anak PediaGrow.
 ///
@@ -34,7 +35,7 @@ import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
 /// 11. Alergi (beserta Sebutkan Alergi jika Ada) [EDITABLE]
 /// 12. Tombol Simpan
 ///
-/// HANYA 3 field yang dapat diubah: Foto Profil, Nama Lengkap, dan Alergi.
+/// HANYA 2 field yang dapat diubah: No KK dan Alergi (selain Foto Profil).
 /// Interaksi dengan field locked akan memunculkan bottom sheet notifikasi
 /// setinggi 1/4 layar: "Informasi ini tidak dapat diubah", tertutup otomatis
 /// dalam 3 detik atau segera bila layar disentuh.
@@ -49,24 +50,18 @@ class UbahAnakPage extends StatefulWidget {
 
 class _UbahAnakPageState extends State<UbahAnakPage> {
   // Controller input untuk field yang editable
-  late final TextEditingController _namaController;
   late final TextEditingController _alergiController;
   late final TextEditingController _noKkController;
-  late final TextEditingController _nikController;
 
   // Focus nodes
-  final FocusNode _namaFocus = FocusNode();
   final FocusNode _alergiFocus = FocusNode();
   final FocusNode _noKkFocus = FocusNode();
-  final FocusNode _nikFocus = FocusNode();
 
   // Scroll controller & GlobalKey untuk auto-scroll
   final ScrollController _scrollController = ScrollController();
-  final GlobalKey _namaKey = GlobalKey();
   final GlobalKey _alergiKey = GlobalKey();
   final GlobalKey _alergiDetailKey = GlobalKey();
   final GlobalKey _noKkKey = GlobalKey();
-  final GlobalKey _nikKey = GlobalKey();
 
   // Form states (Editable)
   String? _fotoProfilPath;
@@ -84,11 +79,9 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
   late final String _headCircumferenceFormatted;
 
   // Error states untuk field editable
-  String? _namaError;
   String? _alergiError;
   String? _alergiDetailError;
   String? _noKkError;
-  String? _nikError;
 
   bool _isSaving = false;
   bool _isLockedSheetShowing = false;
@@ -98,14 +91,12 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
     super.initState();
 
     // 1. Inisialisasi field editable
-    _namaController = TextEditingController(text: widget.child.name);
     _fotoProfilPath = widget.child.photoUrl;
     _hasAllergies = widget.child.hasAllergies;
     _alergiController = TextEditingController(
       text: widget.child.allergies ?? '',
     );
     _noKkController = TextEditingController(text: widget.child.noKk ?? '');
-    _nikController = TextEditingController(text: widget.child.nik ?? '');
 
     // 2. Inisialisasi field locked dari data tersimpan
     _selectedBirthDate = widget.child.birthDate;
@@ -142,14 +133,10 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
 
   @override
   void dispose() {
-    _namaController.dispose();
     _alergiController.dispose();
     _noKkController.dispose();
-    _nikController.dispose();
-    _namaFocus.dispose();
     _alergiFocus.dispose();
     _noKkFocus.dispose();
-    _nikFocus.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -180,7 +167,6 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
 
   /// Memeriksa apakah ada perubahan pada field yang editable
   bool get _isFormChanged {
-    if (_namaController.text.trim() != widget.child.name) return true;
     if (_fotoProfilPath != widget.child.photoUrl) return true;
     if (_hasAllergies != widget.child.hasAllergies) return true;
     if (_hasAllergies == true &&
@@ -188,7 +174,6 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
       return true;
     }
     if (_noKkController.text.trim() != (widget.child.noKk ?? '')) return true;
-    if (_nikController.text.trim() != (widget.child.nik ?? '')) return true;
     return false;
   }
 
@@ -290,105 +275,13 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
   }
 
   void _showExitConfirmationDialog() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogCtx) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          backgroundColor: isDark ? const Color(0xFF1A2228) : Colors.white,
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF78350F).withValues(alpha: 0.3)
-                        : const Color(0xFFFEF3C7),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.warning_amber_rounded,
-                      color: Color(0xFFD97706),
-                      size: 32,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Data yang belum disimpan akan hilang, yakin ingin keluar?',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.lato(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF0B1014),
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(dialogCtx).pop();
-                      Navigator.of(context).pop();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFEF4444),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: Text(
-                      'Ya, Kembali ke Beranda',
-                      style: GoogleFonts.lato(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(dialogCtx).pop(),
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(
-                        color: isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB),
-                      ),
-                      backgroundColor: isDark ? const Color(0xFF2C363D) : Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: Text(
-                      'Lanjutkan Mengubah Profil',
-                      style: GoogleFonts.lato(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF2C363D),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    PediaConfirmDialog.show(
+      context,
+      title: 'Data Belum Tersimpan',
+      message: 'Perubahan yang belum disimpan akan hilang. Apakah Anda yakin ingin keluar?',
+      cancelText: 'Batal',
+      confirmText: 'Keluar',
+      onConfirm: () => Navigator.of(context).pop(),
     );
   }
 
@@ -418,9 +311,9 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
         source: source,
-        maxWidth: 1080,
-        maxHeight: 1080,
-        imageQuality: 85,
+        maxWidth: StorageService.contentMaxDimension,
+        maxHeight: StorageService.contentMaxDimension,
+        imageQuality: StorageService.contentImageQuality,
       );
       if (picked != null) {
         setState(() {
@@ -563,15 +456,13 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
   }
 
   // ---------------------------------------------------------------------------
-  // SIMPAN DATA (VALIDASI 5 FIELD EDITABLE: No KK, NIK, Nama, Foto, Alergi)
+  // SIMPAN DATA (VALIDASI FIELD EDITABLE: No KK dan Alergi)
   // ---------------------------------------------------------------------------
   Future<void> _handleSave() async {
     FocusScope.of(context).unfocus();
 
     setState(() {
       _noKkError = null;
-      _nikError = null;
-      _namaError = null;
       _alergiError = null;
       _alergiDetailError = null;
     });
@@ -592,32 +483,6 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
         hasError = true;
         firstErrorKey ??= _noKkKey;
       }
-    }
-
-    // Validasi NIK Anak (wajib — validasi format + cross-check tanggal lahir & gender)
-    final nik = _nikController.text.trim();
-    if (nik.isEmpty) {
-      _nikError = 'NIK anak wajib diisi';
-      hasError = true;
-      firstErrorKey ??= _nikKey;
-    } else {
-      final nikValidationError = KkNikValidator.validateNik(
-        nik,
-        birthDate: _selectedBirthDate,
-        gender: _selectedGender,
-      );
-      if (nikValidationError != null) {
-        _nikError = nikValidationError;
-        hasError = true;
-        firstErrorKey ??= _nikKey;
-      }
-    }
-
-    final nama = _namaController.text.trim();
-    if (nama.isEmpty) {
-      _namaError = 'Nama lengkap wajib diisi';
-      hasError = true;
-      firstErrorKey ??= _namaKey;
     }
 
     if (_hasAllergies == null) {
@@ -647,12 +512,10 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
 
     try {
       final updatedChild = widget.child.copyWith(
-        name: nama,
         photoUrl: _fotoProfilPath,
         hasAllergies: _hasAllergies,
         allergies: _hasAllergies == true ? _alergiController.text.trim() : null,
         noKk: noKk.isNotEmpty ? noKk : null,
-        nik: nik.isNotEmpty ? nik : null,
       );
 
       await ChildService().updateChild(updatedChild);
@@ -739,13 +602,11 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
                     _buildNoKkField(),
                     const SizedBox(height: 14),
 
-                    // 3. NIK Anak [EDITABLE, OPSIONAL]
-                    Container(key: _nikKey),
+                    // 3. NIK Anak [LOCKED]
                     _buildNikField(),
                     const SizedBox(height: 14),
 
-                    // 4. Nama Lengkap* [EDITABLE]
-                    Container(key: _namaKey),
+                    // 4. Nama Lengkap* [LOCKED]
                     _buildNamaLengkapField(),
                     const SizedBox(height: 14),
 
@@ -1029,41 +890,21 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
   }
 
   // ---------------------------------------------------------------------------
-  // FIELD: NAMA LENGKAP* [EDITABLE]
+  // FIELD: NAMA LENGKAP* [LOCKED]
   // ---------------------------------------------------------------------------
   Widget _buildNamaLengkapField() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildLabel('Nama Lengkap', isRequired: true),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: _namaController,
-          focusNode: _namaFocus,
-          textCapitalization: TextCapitalization.words,
-          keyboardType: TextInputType.name,
-          textInputAction: TextInputAction.done,
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r"[a-zA-Z\s.,'-]")),
-          ],
-          style: GoogleFonts.lato(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: isDark ? Colors.white : const Color(0xFF0B1014),
+    return _buildLockedContainer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildLabel('Nama Lengkap', isRequired: true),
+          const SizedBox(height: 6),
+          _buildLockedBox(
+            value: widget.child.name,
+            icon: Icons.lock_outline_rounded,
           ),
-          decoration: _inputDecoration(
-            hint: 'Nama Lengkap Anak',
-            hasError: _namaError != null,
-          ),
-          onChanged: (val) {
-            if (_namaError != null && val.trim().isNotEmpty) {
-              setState(() => _namaError = null);
-            }
-          },
-        ),
-        if (_namaError != null) _buildErrorText(_namaError!),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1689,7 +1530,7 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
               setState(() => _noKkError = null);
             }
           },
-          onFieldSubmitted: (_) => _nikFocus.requestFocus(),
+          onFieldSubmitted: (_) => FocusScope.of(context).unfocus(),
         ),
         if (_noKkError != null) _buildErrorText(_noKkError!),
       ],
@@ -1697,43 +1538,21 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
   }
 
   // ---------------------------------------------------------------------------
-  // FIELD: NIK ANAK [EDITABLE, WAJIB]
+  // FIELD: NIK ANAK [LOCKED]
   // ---------------------------------------------------------------------------
   Widget _buildNikField() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildLabel('NIK Anak', isRequired: true),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: _nikController,
-          focusNode: _nikFocus,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.next,
-          maxLength: 16,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(16),
-          ],
-          style: GoogleFonts.lato(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: isDark ? Colors.white : const Color(0xFF0B1014),
+    return _buildLockedContainer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildLabel('NIK Anak', isRequired: false),
+          const SizedBox(height: 6),
+          _buildLockedBox(
+            value: widget.child.nik ?? '-',
+            icon: Icons.lock_outline_rounded,
           ),
-          decoration: _inputDecoration(
-            hint: '16 digit NIK Anak',
-            hasError: _nikError != null,
-          ).copyWith(counterText: ''),
-          onChanged: (val) {
-            if (_nikError != null) {
-              setState(() => _nikError = null);
-            }
-          },
-          onFieldSubmitted: (_) => _namaFocus.requestFocus(),
-        ),
-        if (_nikError != null) _buildErrorText(_nikError!),
-      ],
+        ],
+      ),
     );
   }
 

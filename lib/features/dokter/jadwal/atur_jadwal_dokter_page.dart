@@ -17,6 +17,7 @@ import '../../../shared/widgets/illustration_forest_footer.dart';
 import '../../../shared/widgets/pedia_banner.dart';
 
 import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
+import '../../../shared/widgets/pedia_confirm_dialog.dart';
 
 import '../../../shared/widgets/pedia_wheel_time_picker_dialog.dart';
 
@@ -41,6 +42,18 @@ class AturJadwalDokterPage extends StatefulWidget {
 
   final bool isSuperadmin;
 
+  /// Mode draf digunakan oleh [TambahDokterAksesPage] sebelum akun dokter dibuat.
+  final bool isDraftMode;
+
+  final List<JadwalPraktikModel>? initialJadwal;
+
+  final List<CutiDokterModel>? initialCuti;
+
+  final void Function(
+    List<JadwalPraktikModel> jadwal,
+    List<CutiDokterModel> cuti,
+  )? onDraftSaved;
+
 
 
   const AturJadwalDokterPage({
@@ -52,6 +65,14 @@ class AturJadwalDokterPage extends StatefulWidget {
     this.doctorName,
 
     this.isSuperadmin = false,
+
+    this.isDraftMode = false,
+
+    this.initialJadwal,
+
+    this.initialCuti,
+
+    this.onDraftSaved,
 
   });
 
@@ -81,11 +102,15 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
   List<JadwalPraktikModel> _currentJadwal = [];
 
+  List<JadwalPraktikModel> _savedDraftJadwal = [];
+
+  List<CutiDokterModel> _draftCuti = [];
+
   bool _isLoading = true;
 
 
 
-  static const Color _primaryBlue = Color(0xFF0284C7);
+  static const Color _primaryBlue = Color(0xFF3985E7);
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
@@ -179,20 +204,19 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
     _targetDoctorName = resolvedName;
 
-    final jadwal = _jadwalService.getJadwalDokter(_targetDoctorId);
-
-
+    final jadwal = widget.isDraftMode && widget.initialJadwal != null
+        ? List<JadwalPraktikModel>.from(widget.initialJadwal!)
+        : _jadwalService.getJadwalDokter(_targetDoctorId);
 
     if (mounted) {
-
       setState(() {
-
         _currentJadwal = List.from(jadwal);
-
+        _savedDraftJadwal = List.from(jadwal);
+        if (widget.isDraftMode) {
+          _draftCuti = List<CutiDokterModel>.from(widget.initialCuti ?? const []);
+        }
         _isLoading = false;
-
       });
-
     }
 
   }
@@ -200,8 +224,23 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
 
   Future<void> _saveJadwal() async {
-
     setState(() => _isLoading = true);
+
+    if (widget.isDraftMode) {
+      _savedDraftJadwal = List<JadwalPraktikModel>.from(_currentJadwal);
+      widget.onDraftSaved?.call(
+        List<JadwalPraktikModel>.from(_savedDraftJadwal),
+        List<CutiDokterModel>.from(_draftCuti),
+      );
+      if (mounted) {
+        setState(() => _isLoading = false);
+        PediaBanner.showSuccess(
+          context,
+          message: 'Jadwal praktik berhasil disimpan sementara untuk dokter baru!',
+        );
+      }
+      return;
+    }
 
     final role = widget.isSuperadmin ? 'superadmin' : 'dokter';
 
@@ -429,9 +468,9 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
                   color: _isDark
 
-                      ? const Color(0xFF1E293B)
+                      ? const Color(0xFF3985E7).withValues(alpha: 0.15)
 
-                      : const Color(0xFFEFF6FF),
+                      : const Color(0xFFECF6FF),
 
                   borderRadius: BorderRadius.circular(12),
 
@@ -439,9 +478,9 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
                     color: _isDark
 
-                        ? const Color(0xFF334155)
+                        ? const Color(0xFF3985E7).withValues(alpha: 0.3)
 
-                        : const Color(0xFFBAE6FD),
+                        : const Color(0xFF3985E7).withValues(alpha: 0.3),
 
                   ),
 
@@ -477,7 +516,7 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
                               ? const Color(0xFF93C5FD)
 
-                              : const Color(0xFF0369A1),
+                              : _primaryBlue,
 
                         ),
 
@@ -585,7 +624,9 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
           color: isDayActive
 
-              ? (_isDark ? const Color(0xFF334155) : const Color(0xFFBAE6FD))
+              ? (_isDark
+                  ? _primaryBlue.withValues(alpha: 0.4)
+                  : _primaryBlue.withValues(alpha: 0.35))
 
               : _borderColor,
 
@@ -674,6 +715,20 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
                   value: isDayActive,
 
                   activeThumbColor: _primaryBlue,
+
+                  activeTrackColor: _primaryBlue.withValues(alpha: 0.5),
+
+                  inactiveThumbColor: _isDark
+
+                      ? const Color(0xFF8696A0)
+
+                      : const Color(0xFFFFFFFF),
+
+                  inactiveTrackColor: _isDark
+
+                      ? const Color(0xFF2C363D)
+
+                      : const Color(0xFF8696A0),
 
                   onChanged: (val) {
 
@@ -1602,22 +1657,22 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
 
   Widget _buildCutiTab() {
-
+    if (widget.isDraftMode) {
+      return _buildCutiTabContent(_draftCuti);
+    }
     return ValueListenableBuilder<List<CutiDokterModel>>(
-
       valueListenable: _jadwalService.cutiListNotifier,
-
       builder: (context, allCuti, _) {
-
         final list = allCuti
-
             .where((c) => c.dokterId == _targetDoctorId)
-
             .toList();
+        return _buildCutiTabContent(list);
+      },
+    );
+  }
 
-
-
-        return LayoutBuilder(
+  Widget _buildCutiTabContent(List<CutiDokterModel> list) {
+    return LayoutBuilder(
 
           builder: (context, constraints) {
 
@@ -1825,25 +1880,13 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
                             ? const Color(0xFF0B1014)
                             : const Color(0xFFF8FAFC),
                       ),
-
                     ],
-
                   ),
-
                 ),
-
               ),
-
             );
-
           },
-
         );
-
-      },
-
-    );
-
   }
 
 
@@ -2042,19 +2085,15 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
           // Hitung pasien terdampak secara langsung untuk preview
 
-          final affected = _jadwalService.cariBookingTerdampak(
-
-            dokterId: _targetDoctorId,
-
-            tanggalMulai: selectedDate,
-
-            tanggalSelesai: selectedDate,
-
-            jamMulai: isSeharian ? null : jamMulaiVal,
-
-            jamSelesai: isSeharian ? null : jamSelesaiVal,
-
-          );
+          final affected = widget.isDraftMode
+              ? const <Never>[]
+              : _jadwalService.cariBookingTerdampak(
+                  dokterId: _targetDoctorId,
+                  tanggalMulai: selectedDate,
+                  tanggalSelesai: selectedDate,
+                  jamMulai: isSeharian ? null : jamMulaiVal,
+                  jamSelesai: isSeharian ? null : jamSelesaiVal,
+                );
 
 
 
@@ -2225,6 +2264,20 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
                         value: isSeharian,
 
                         activeThumbColor: _primaryBlue,
+
+                        activeTrackColor: _primaryBlue.withValues(alpha: 0.5),
+
+                        inactiveThumbColor: _isDark
+
+                            ? const Color(0xFF8696A0)
+
+                            : const Color(0xFFFFFFFF),
+
+                        inactiveTrackColor: _isDark
+
+                            ? const Color(0xFF2C363D)
+
+                            : const Color(0xFF8696A0),
 
                         onChanged: (val) =>
 
@@ -2508,6 +2561,25 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
 
 
+                  if (widget.isDraftMode) {
+                    setState(() {
+                      _draftCuti = [..._draftCuti, newCuti];
+                    });
+                    widget.onDraftSaved?.call(
+                      List<JadwalPraktikModel>.from(_savedDraftJadwal),
+                      List<CutiDokterModel>.from(_draftCuti),
+                    );
+                    if (ctx.mounted) {
+                      Navigator.of(ctx).pop();
+                    }
+                    if (!mounted) return;
+                    PediaBanner.showSuccess(
+                      context,
+                      message: 'Cuti dokter berhasil ditambahkan ke draf!',
+                    );
+                    return;
+                  }
+
                   final affectedCount = await _jadwalService.tambahCuti(
 
                     cuti: newCuti,
@@ -2580,118 +2652,42 @@ class _AturJadwalDokterPageState extends State<AturJadwalDokterPage>
 
 
 
-  void _confirmHapusCuti(CutiDokterModel cuti) {
-
-    showDialog(
-
-      context: context,
-
-      builder: (ctx) => AlertDialog(
-
-        backgroundColor: _cardBg,
-
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-
-        title: Text(
-
-          'Hapus Cuti?',
-
-          style: GoogleFonts.lato(
-
-            fontWeight: FontWeight.bold,
-
-            color: _textBlack,
-
-          ),
-
-        ),
-
-        content: Text(
-
-          'Jadwal dokter pada tanggal ini akan kembali aktif sesuai jadwal mingguan.',
-
-          style: GoogleFonts.lato(color: _textBlack),
-
-        ),
-
-        actions: [
-
-          TextButton(
-
-            onPressed: () => Navigator.of(ctx).pop(),
-
-            child: Text('Batal', style: GoogleFonts.lato(color: _textGrey)),
-
-          ),
-
-          ElevatedButton(
-
-            style: ElevatedButton.styleFrom(
-
-              backgroundColor: const Color(0xFFEF4444),
-
-              foregroundColor: Colors.white,
-
-              elevation: 3,
-
-              shadowColor: const Color(0xFFEF4444).withValues(alpha: 0.4),
-
-              shape: RoundedRectangleBorder(
-
-                borderRadius: BorderRadius.circular(20),
-
-              ),
-
-            ),
-
-            onPressed: () async {
-
-              await _jadwalService.hapusCuti(cuti.id);
-
-              if (ctx.mounted) {
-
-                Navigator.of(ctx).pop();
-
-              }
-
-              if (mounted) {
-
-                PediaBanner.showSuccess(
-
-                  context,
-
-                  message: 'Cuti dokter dihapus.',
-
-                );
-
-              }
-
-            },
-
-            child: Text(
-
-              'Hapus',
-
-              style: GoogleFonts.lato(
-
-                fontWeight: FontWeight.bold,
-
-                color: Colors.white,
-
-                fontSize: 14,
-
-              ),
-
-            ),
-
-          ),
-
-        ],
-
-      ),
-
+  void _confirmHapusCuti(CutiDokterModel cuti) async {
+    final confirmed = await PediaConfirmDialog.show(
+      context,
+      title: 'Hapus Cuti',
+      message: 'Apakah Anda yakin ingin menghapus jadwal cuti ini?',
+      cancelText: 'Batal',
+      confirmText: 'Hapus',
     );
 
+    if (confirmed != true || !mounted) return;
+
+    if (widget.isDraftMode) {
+      setState(() {
+        _draftCuti = _draftCuti.where((c) => c.id != cuti.id).toList();
+      });
+      widget.onDraftSaved?.call(
+        List<JadwalPraktikModel>.from(_savedDraftJadwal),
+        List<CutiDokterModel>.from(_draftCuti),
+      );
+      if (mounted) {
+        PediaBanner.showSuccess(
+          context,
+          message: 'Cuti dokter dihapus dari draf.',
+        );
+      }
+      return;
+    }
+
+    await _jadwalService.hapusCuti(cuti.id);
+
+    if (mounted) {
+      PediaBanner.showSuccess(
+        context,
+        message: 'Cuti dokter dihapus.',
+      );
+    }
   }
 
 }

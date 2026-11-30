@@ -15,6 +15,7 @@ import '../../../models/child_model.dart';
 import '../beranda/beranda_page.dart';
 import '../../../shared/widgets/pedia_banner.dart';
 import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
+import '../../../shared/widgets/pedia_confirm_dialog.dart';
 
 /// Halaman Tambah Profil Anak PediaGrow.
 ///
@@ -251,7 +252,9 @@ class _TambahAnakPageState extends State<TambahAnakPage> {
   // CEK APAKAH FORM KOSONG
   // ---------------------------------------------------------------------------
   bool get _isFormEmpty {
-    return _namaController.text.trim().isEmpty &&
+    return _noKkController.text.trim().isEmpty &&
+        _nikController.text.trim().isEmpty &&
+        _namaController.text.trim().isEmpty &&
         _selectedBirthDate == null &&
         _selectedGender == null &&
         _fotoProfilPath == null &&
@@ -287,121 +290,13 @@ class _TambahAnakPageState extends State<TambahAnakPage> {
   }
 
   void _showDiscardConfirmationDialog() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogCtx) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          backgroundColor: isDark ? const Color(0xFF1A2228) : Colors.white,
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF7F1D1D).withValues(alpha: 0.3)
-                            : const Color(0xFFFEF2F2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.warning_amber_rounded,
-                        color: Color(0xFFEF4444),
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Data Belum Tersimpan',
-                        style: GoogleFonts.lato(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : const Color(0xFF0B1014),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Apakah Anda yakin ingin kembali? Data yang sudah diisi akan hilang.',
-                  style: GoogleFonts.lato(
-                    fontSize: 14,
-                    color: isDark ? const Color(0xFF8696A0) : const Color(0xFF667781),
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(dialogCtx).pop(),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          side: BorderSide(
-                            color: isDark ? const Color(0xFF2C363D) : const Color(0xFFD1D7DB),
-                          ),
-                          backgroundColor: isDark ? const Color(0xFF2C363D) : Colors.transparent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          'Lanjutkan Mengisi Profil',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.lato(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF2C363D),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(dialogCtx).pop();
-                          _navigateBack();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFEF4444),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          'Ya, Kembali ke Beranda',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.lato(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    PediaConfirmDialog.show(
+      context,
+      title: 'Data Belum Tersimpan',
+      message: 'Data yang sudah diisi belum disimpan. Apakah Anda yakin ingin keluar?',
+      cancelText: 'Batal',
+      confirmText: 'Keluar',
+      onConfirm: _navigateBack,
     );
   }
 
@@ -525,9 +420,9 @@ class _TambahAnakPageState extends State<TambahAnakPage> {
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
-        maxWidth: 1000,
-        maxHeight: 1000,
-        imageQuality: 85,
+        maxWidth: StorageService.contentMaxDimension,
+        maxHeight: StorageService.contentMaxDimension,
+        imageQuality: StorageService.contentImageQuality,
       );
 
       if (pickedFile == null) return;
@@ -1327,15 +1222,7 @@ class _TambahAnakPageState extends State<TambahAnakPage> {
     return Container(
       height: 56,
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A2228) : Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF),
-            width: 1,
-          ),
-        ),
-      ),
+      color: isDark ? const Color(0xFF1A2228) : Colors.white,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

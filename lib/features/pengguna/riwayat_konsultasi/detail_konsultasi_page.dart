@@ -8,7 +8,6 @@ import '../../../models/resume_medis_model.dart';
 import '../../../models/riwayat_konsultasi_model.dart';
 import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
-import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
 import 'widgets/riwayat_header.dart';
 
 /// Halaman Detail Riwayat Konsultasi untuk POV Pengguna (Orang Tua) PediaGrow.
@@ -157,7 +156,7 @@ class _DetailKonsultasiPageState extends State<DetailKonsultasiPage> {
         top: false,
         bottom: false,
         child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,7 +205,6 @@ class _DetailKonsultasiPageState extends State<DetailKonsultasiPage> {
           ),
         ),
       ),
-      bottomNavigationBar: const PediaBottomNavBar(selectedIndex: 2),
     );
   }
 

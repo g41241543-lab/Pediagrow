@@ -4,11 +4,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/services/doctor_service.dart';
+import '../../../../core/services/jadwal_dokter_service.dart';
 import '../../../../core/services/local_push_service.dart';
 import '../../../../core/services/staff_auth_service.dart';
 import '../../../../core/services/storage_service.dart';
 import '../../../../models/doctor_model.dart';
 import '../../../../models/doctor_permissions.dart';
+import '../../../dokter/jadwal/atur_jadwal_dokter_page.dart';
+import 'widgets/jadwal_konsultasi_standar_section.dart';
 import 'widgets/pendidikan_triplet_input.dart';
 
 /// Halaman Tambah Dokter oleh Superadmin PediaGrow.
@@ -19,6 +22,7 @@ import 'widgets/pendidikan_triplet_input.dart';
 /// - Input Nama Dokter, Spesialis, E-mail, Pengalaman (angka + tahun), No. STR (hanya angka)
 /// - Input Kata Sandi untuk akun login staf dokter
 /// - Section Tempat Praktik dengan tombol (+) dinamis
+/// - Section Jadwal Konsultasi Standar (mengatur jadwal & cuti dokter)
 /// - Section Hak Akses dengan 16 switch toggle pengaturan hak kontrol dokter
 /// - Tombol "Simpan" biru solid
 class TambahDokterAksesPage extends StatefulWidget {
@@ -53,6 +57,8 @@ class _TambahDokterAksesPageState extends State<TambahDokterAksesPage> {
   ];
 
   late Map<String, bool> _permissions;
+  late List<JadwalPraktikModel> _draftJadwal;
+  List<CutiDokterModel> _draftCuti = [];
   String? _avatarPath;
   bool _isLoading = false;
   bool _isPasswordVisible = false;
@@ -61,6 +67,7 @@ class _TambahDokterAksesPageState extends State<TambahDokterAksesPage> {
   void initState() {
     super.initState();
     _permissions = Map<String, bool>.from(DoctorPermissions.defaultPermissions);
+    _draftJadwal = JadwalDokterService().generateDefaultJadwal('draft');
   }
 
   @override
@@ -225,9 +232,9 @@ class _TambahDokterAksesPageState extends State<TambahDokterAksesPage> {
     try {
       final XFile? picked = await _picker.pickImage(
         source: source,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 85,
+        maxWidth: StorageService.avatarMaxDimension,
+        maxHeight: StorageService.avatarMaxDimension,
+        imageQuality: StorageService.pickerImageQuality,
       );
 
       if (picked != null) {
@@ -295,6 +302,8 @@ class _TambahDokterAksesPageState extends State<TambahDokterAksesPage> {
         email: _emailCtrl.text.trim(),
         password: _passwordCtrl.text.trim(),
         createdByEmail: currentSuperadmin,
+        initialJadwal: _draftJadwal,
+        initialCuti: _draftCuti,
       );
 
       if (!mounted) return;
@@ -359,7 +368,14 @@ class _TambahDokterAksesPageState extends State<TambahDokterAksesPage> {
                 _buildTempatPraktikSection(isDark),
                 const SizedBox(height: 20.0),
 
-                // 4. SECTION HAK AKSES
+                // 5. SECTION JADWAL KONSULTASI STANDAR
+                JadwalKonsultasiStandarSection(
+                  jadwalList: _draftJadwal,
+                  onManagePressed: _openAturJadwal,
+                ),
+                const SizedBox(height: 20.0),
+
+                // 6. SECTION HAK AKSES
                 _buildHakAksesSection(isDark),
                 const SizedBox(height: 24.0),
 
@@ -636,27 +652,29 @@ class _TambahDokterAksesPageState extends State<TambahDokterAksesPage> {
                           ),
                           Row(
                             children: [
-                              IntrinsicWidth(
-                                child: TextFormField(
-                                  controller: _pengalamanCtrl,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                  ],
-                                  style: GoogleFonts.lato(
-                                    fontSize: 13.0,
-                                    fontWeight: FontWeight.w600,
-                                    color: textVal,
-                                  ),
-                                  decoration: InputDecoration(
-                                    isDense: true,
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(vertical: 2.0),
-                                    border: InputBorder.none,
-                                    hintText: 'Isi (Tahun)',
-                                    hintStyle: GoogleFonts.lato(
-                                      fontSize: 12.0,
-                                      color: hintColor,
+                              Flexible(
+                                child: IntrinsicWidth(
+                                  child: TextFormField(
+                                    controller: _pengalamanCtrl,
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    style: GoogleFonts.lato(
+                                      fontSize: 13.0,
+                                      fontWeight: FontWeight.w600,
+                                      color: textVal,
+                                    ),
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(vertical: 2.0),
+                                      border: InputBorder.none,
+                                      hintText: 'Isi (Tahun)',
+                                      hintStyle: GoogleFonts.lato(
+                                        fontSize: 12.0,
+                                        color: hintColor,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1043,6 +1061,32 @@ Icon(
         ),
       ],
     );
+  }
+
+  Future<void> _openAturJadwal() async {
+    final doctorName = _namaCtrl.text.trim().isNotEmpty
+        ? _namaCtrl.text.trim()
+        : 'Dokter Baru';
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AturJadwalDokterPage(
+          dokterId: 'draft',
+          doctorName: doctorName,
+          isSuperadmin: true,
+          isDraftMode: true,
+          initialJadwal: _draftJadwal,
+          initialCuti: _draftCuti,
+          onDraftSaved: (jadwal, cuti) {
+            if (!mounted) return;
+            setState(() {
+              _draftJadwal = jadwal;
+              _draftCuti = cuti;
+            });
+          },
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   // ---------------------------------------------------------------------------

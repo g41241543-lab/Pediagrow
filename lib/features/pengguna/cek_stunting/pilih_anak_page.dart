@@ -1,11 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/services/child_service.dart';
 import '../../../core/services/stunting_limit_service.dart';
 import '../../../models/child_model.dart';
 import 'form_cek_stunting_page.dart';
-import '../../../shared/widgets/child_avatar.dart';
+import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/pedia_banner.dart';
 
 /// Helper function global untuk menghitung umur anak secara presisi kalender
@@ -166,16 +166,14 @@ class _PilihAnakPageState extends State<PilihAnakPage>
       reverseCurve: Curves.easeIn,
     );
 
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0.0, 1.0),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _animController,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      ),
-    );
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0.0, 1.0), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _animController,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          ),
+        );
 
     // Jalankan animasi slide-up secara lambat dan halus
     _animController.forward();
@@ -234,9 +232,7 @@ class _PilihAnakPageState extends State<PilihAnakPage>
     } else {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (_) => FormCekStuntingPage(child: child),
-        ),
+        MaterialPageRoute(builder: (_) => FormCekStuntingPage(child: child)),
       );
     }
   }
@@ -303,7 +299,9 @@ class _PilihAnakPageState extends State<PilihAnakPage>
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1A2228) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        border: isDark ? const Border(top: BorderSide(color: Color(0xFF2C363D))) : null,
+        border: isDark
+            ? const Border(top: BorderSide(color: Color(0xFF2C363D)))
+            : null,
         boxShadow: const [
           BoxShadow(
             color: Color(0x33000000),
@@ -383,53 +381,60 @@ class _PilihAnakPageState extends State<PilihAnakPage>
     );
   }
 
-  /// Menampilkan daftar profil anak
+  /// Menampilkan daftar profil anak secara reaktif
   Widget _buildChildrenList(bool isDark) {
-    if (_childList.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    return ValueListenableBuilder<List<ChildModel>>(
+      valueListenable: ChildService().childrenNotifier,
+      builder: (context, liveChildren, _) {
+        final currentList = (widget.children != null && widget.children!.isNotEmpty)
+            ? widget.children!
+            : (liveChildren.isNotEmpty ? liveChildren : _childList);
 
-    // Kondisi 1 Anak: Cukup 1 profil tanpa divider
-    if (_childList.length == 1) {
-      return _buildChildRow(_childList.first, isDark);
-    }
+        if (currentList.isEmpty) {
+          return const SizedBox.shrink();
+        }
 
-    // Kondisi 2 Anak: 2 profil dengan divider di antara profil (Sesuai Gambar)
-    if (_childList.length == 2) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildChildRow(_childList[0], isDark),
-          Container(
-            width: double.infinity,
-            height: 1,
-            color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+        // Kondisi 1 Anak: Cukup 1 profil tanpa divider
+        if (currentList.length == 1) {
+          return _buildChildRow(currentList.first, isDark);
+        }
+
+        // Kondisi 2 Anak: 2 profil dengan divider di antara profil (Sesuai Gambar)
+        if (currentList.length == 2) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildChildRow(currentList[0], isDark),
+              Container(
+                width: double.infinity,
+                height: 1,
+                color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+              ),
+              _buildChildRow(currentList[1], isDark),
+            ],
+          );
+        }
+
+        // Kondisi >2 Anak: Area daftar anak scrollable secara vertikal,
+        // ukuran dan posisi card tetap stabil di bagian bawah
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 250),
+          child: ListView.separated(
+            shrinkWrap: true,
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: currentList.length,
+            separatorBuilder: (context, index) => Container(
+              width: double.infinity,
+              height: 1,
+              color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
+            ),
+            itemBuilder: (context, index) {
+              return _buildChildRow(currentList[index], isDark);
+            },
           ),
-          _buildChildRow(_childList[1], isDark),
-        ],
-      );
-    }
-
-    // Kondisi >2 Anak: Area daftar anak scrollable secara vertikal,
-    // ukuran dan posisi card tetap stabil di bagian bawah
-    return ConstrainedBox(
-      constraints: const BoxConstraints(
-        maxHeight: 250,
-      ),
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.zero,
-        itemCount: _childList.length,
-        separatorBuilder: (context, index) => Container(
-          width: double.infinity,
-          height: 1,
-          color: isDark ? const Color(0xFF2C363D) : colorDividerGrey,
-        ),
-        itemBuilder: (context, index) {
-          return _buildChildRow(_childList[index], isDark);
-        },
-      ),
+        );
+      },
     );
   }
 
@@ -454,12 +459,15 @@ class _PilihAnakPageState extends State<PilihAnakPage>
           splashColor: colorPrimaryBlue.withValues(alpha: 0.12),
           highlightColor: colorPrimaryBlue.withValues(alpha: 0.06),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 4.0),
+            padding: const EdgeInsets.symmetric(
+              vertical: 14.0,
+              horizontal: 4.0,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Avatar Bulat (Pink untuk Perempuan, Biru Langit untuk Laki-Laki)
-                _buildBabyAvatar(isGirl),
+                // Avatar Bulat (Foto Profil / Fallback Pink untuk Perempuan, Biru Langit untuk Laki-Laki)
+                _buildBabyAvatar(child, isGirl),
 
                 const SizedBox(width: 14),
 
@@ -475,7 +483,9 @@ class _PilihAnakPageState extends State<PilihAnakPage>
                         style: GoogleFonts.lato(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
+                          color: isDark
+                              ? const Color(0xFFE9EDEF)
+                              : colorTextBlack,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -487,7 +497,9 @@ class _PilihAnakPageState extends State<PilihAnakPage>
                         style: GoogleFonts.lato(
                           fontSize: 18,
                           fontWeight: FontWeight.normal,
-                          color: isDark ? const Color(0xFFD1D7DB) : colorTextBlack,
+                          color: isDark
+                              ? const Color(0xFFD1D7DB)
+                              : colorTextBlack,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -496,7 +508,9 @@ class _PilihAnakPageState extends State<PilihAnakPage>
                         const SizedBox(height: 5),
                         Builder(
                           builder: (context) {
-                            final rem = StuntingLimitService().remaining(child.id);
+                            final rem = StuntingLimitService().remaining(
+                              child.id,
+                            );
                             final isFull = rem <= 0;
                             return Container(
                               padding: const EdgeInsets.symmetric(
@@ -506,11 +520,13 @@ class _PilihAnakPageState extends State<PilihAnakPage>
                               decoration: BoxDecoration(
                                 color: isFull
                                     ? (isDark
-                                        ? const Color(0xFF7F1D1D).withValues(alpha: 0.3)
-                                        : const Color(0xFFFDE8E8))
+                                          ? const Color(0xFF7F1D1D)
+                                                .withValues(alpha: 0.3)
+                                          : const Color(0xFFFDE8E8))
                                     : (isDark
-                                        ? const Color(0xFF1E3A8A).withValues(alpha: 0.3)
-                                        : const Color(0xFFEBF5FF)),
+                                          ? const Color(0xFF1E3A8A)
+                                                .withValues(alpha: 0.3)
+                                          : const Color(0xFFEBF5FF)),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -521,8 +537,12 @@ class _PilihAnakPageState extends State<PilihAnakPage>
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: isFull
-                                      ? (isDark ? const Color(0xFFF87171) : const Color(0xFFC53030))
-                                      : (isDark ? const Color(0xFF60A5FA) : const Color(0xFF2B7AE8)),
+                                      ? (isDark
+                                            ? const Color(0xFFF87171)
+                                            : const Color(0xFFC53030))
+                                      : (isDark
+                                            ? const Color(0xFF60A5FA)
+                                            : const Color(0xFF2B7AE8)),
                                 ),
                               ),
                             );
@@ -538,13 +558,17 @@ class _PilihAnakPageState extends State<PilihAnakPage>
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF0B1014) : const Color(0xFFE9EDEF),
+                    color: isDark
+                        ? const Color(0xFF0B1014)
+                        : const Color(0xFFE9EDEF),
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Icon(
                       Icons.chevron_right_rounded,
-                      color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A2228),
+                      color: isDark
+                          ? const Color(0xFFE9EDEF)
+                          : const Color(0xFF1A2228),
                       size: 20,
                     ),
                   ),
@@ -557,9 +581,14 @@ class _PilihAnakPageState extends State<PilihAnakPage>
     );
   }
 
-  /// Avatar lingkaran bergambar wajah ceria anak
-  Widget _buildBabyAvatar(bool isGirl) {
-    return ChildAvatar(
+  /// Avatar lingkaran foto profil anak (live terhubung ke profil anak)
+  Widget _buildBabyAvatar(ChildModel child, bool isGirl) {
+    return ChildLiveAvatar(
+      child: child,
+      childId: child.id,
+      childName: child.name,
+      photoUrl: child.photoUrl,
+      gender: child.gender,
       isGirl: isGirl,
       size: 52,
     );

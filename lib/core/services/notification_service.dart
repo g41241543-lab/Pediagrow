@@ -88,9 +88,20 @@ class NotificationService {
     });
   }
 
+  String _getStuntingCheckedStorageKey([String? customUid]) {
+    final uid = customUid ?? UserService().currentUser.id;
+    if (uid.isNotEmpty) return 'stunting_checked_months_$uid';
+    return 'stunting_checked_months_guest';
+  }
+
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final checkedList = prefs.getStringList(_getStuntingCheckedStorageKey());
+      _stuntingCheckedMonths
+        ..clear()
+        ..addAll(checkedList ?? const []);
+
       final key = _getStorageKeyForUser();
       var jsonList = prefs.getStringList(key);
 
@@ -221,6 +232,18 @@ class NotificationService {
   /// Set bulan-tahun yang sudah dilakukan cek stunting (misal {"2026_09"})
   final Set<String> _stuntingCheckedMonths = {};
 
+  Future<void> _saveStuntingCheckedMonths() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        _getStuntingCheckedStorageKey(),
+        _stuntingCheckedMonths.toList(),
+      );
+    } catch (e) {
+      debugPrint('[NotificationService] _saveStuntingCheckedMonths error: $e');
+    }
+  }
+
   /// Menandai bahwa pengguna telah melakukan cek stunting pada bulan saat ini.
   /// Otomatis menghapus notifikasi pengingat stunting dari daftar sehingga
   /// tidak lagi muncul untuk hari ini maupun besok dalam rentang tanggal 1–10.
@@ -228,10 +251,12 @@ class NotificationService {
     final now = currentDate ?? DateTime.now();
     final key = '${now.year}_${now.month.toString().padLeft(2, '0')}';
     _stuntingCheckedMonths.add(key);
+    _saveStuntingCheckedMonths();
 
     // Otomatis hilangkan notifikasi pengingat stunting dari daftar notifikasi
     final currentList = List<NotificationItem>.from(notificationsNotifier.value);
     int removedUnread = 0;
+    final beforeLen = currentList.length;
     currentList.removeWhere((item) {
       if (item.type == NotificationType.stunting) {
         if (!item.isRead) removedUnread++;
@@ -243,6 +268,9 @@ class NotificationService {
     if (removedUnread > 0) {
       unreadCountNotifier.value =
           (unreadCountNotifier.value - removedUnread).clamp(0, 999);
+    }
+    if (currentList.length != beforeLen) {
+      _saveToPrefs();
     }
   }
 

@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -198,6 +198,9 @@ class _TambahResepMpasiPageState extends State<TambahResepMpasiPage> {
                     if (kIsWeb) return;
                     final file = await _picker.pickImage(
                       source: ImageSource.camera,
+                      maxWidth: StorageService.contentMaxDimension,
+                      maxHeight: StorageService.contentMaxDimension,
+                      imageQuality: StorageService.contentImageQuality,
                     );
                     if (file != null && mounted) {
                       setState(() => _imagePath = file.path);
@@ -226,6 +229,9 @@ class _TambahResepMpasiPageState extends State<TambahResepMpasiPage> {
                     Navigator.of(ctx).pop();
                     final file = await _picker.pickImage(
                       source: ImageSource.gallery,
+                      maxWidth: StorageService.contentMaxDimension,
+                      maxHeight: StorageService.contentMaxDimension,
+                      imageQuality: StorageService.contentImageQuality,
                     );
                     if (file != null && mounted) {
                       setState(() => _imagePath = file.path);

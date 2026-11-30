@@ -22,7 +22,6 @@ import '../fasyankes/lokasi_fasyankes_page.dart';
 import '../game_edukasi/game_mulai_page.dart';
 import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
 import '../../../core/services/artikel_service.dart';
-import '../../../core/services/soal_service.dart';
 import '../../../models/artikel_model.dart';
 import '../detail/detail_artikel_page.dart';
 import '../../../core/services/youtube_service.dart';
@@ -42,12 +41,14 @@ class BerandaPage extends StatefulWidget {
   final bool showAddSuccessSnackbar;
   final String? addSuccessMessage;
   final bool showLengkapiProfilBanner;
+  final bool inShell;
 
   const BerandaPage({
     super.key,
     this.showAddSuccessSnackbar = false,
     this.addSuccessMessage,
     this.showLengkapiProfilBanner = false,
+    this.inShell = false,
   });
 
   @override
@@ -80,10 +81,6 @@ class _BerandaPageState extends State<BerandaPage> {
     ArtikelService().articlesNotifier.addListener(_onArticlesUpdated);
     // UserService.init() dan ChildService.loadChildrenForCurrentUser() sudah
     // dijalankan di background dari SplashPage, tidak perlu dipanggil ulang di sini.
-
-    // Prefetch soal kuis dari asset lokal agar GameMulaiPage langsung siap
-    // saat pengguna masuk (fire-and-forget, tidak di-await).
-    SoalService.loadInitialSoal();
   }
 
   @override
@@ -94,9 +91,7 @@ class _BerandaPageState extends State<BerandaPage> {
 
   void _onArticlesUpdated() {
     if (!mounted) return;
-    final all = ArtikelService().currentArticles;
-    final sorted = List<ArtikelModel>.from(all);
-    sorted.sort((a, b) => (b.id ?? '').compareTo(a.id ?? ''));
+    final sorted = ArtikelService.sortLatest(ArtikelService().currentArticles);
     setState(() {
       _latestArticles = sorted.take(8).toList();
       _isLoadingArticles = false;
@@ -107,8 +102,7 @@ class _BerandaPageState extends State<BerandaPage> {
     setState(() => _isLoadingArticles = true);
     try {
       final all = await ArtikelService().getAllArticles();
-      final sorted = List<ArtikelModel>.from(all);
-      sorted.sort((a, b) => (b.id ?? '').compareTo(a.id ?? ''));
+      final sorted = ArtikelService.sortLatest(all);
       if (!mounted) return;
       setState(() {
         _latestArticles = sorted.take(8).toList();
@@ -212,7 +206,7 @@ class _BerandaPageState extends State<BerandaPage> {
         ],
       ),
       // Navigation Bar tetap di posisi Scaffold
-      bottomNavigationBar: _buildFixedNavBar(),
+      bottomNavigationBar: widget.inShell ? null : _buildFixedNavBar(),
     );
   }
 

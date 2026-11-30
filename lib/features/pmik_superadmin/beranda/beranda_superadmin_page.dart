@@ -70,9 +70,7 @@ class _BerandaSuperadminPageState extends State<BerandaSuperadminPage> {
 
   void _onArticlesUpdated() {
     if (!mounted) return;
-    final all = ArtikelService().currentArticles;
-    final sorted = List<ArtikelModel>.from(all);
-    sorted.sort((a, b) => (b.id ?? '').compareTo(a.id ?? ''));
+    final sorted = ArtikelService.sortLatest(ArtikelService().currentArticles);
     setState(() {
       _latestArticles = sorted.take(8).toList();
       _isLoadingArticles = false;
@@ -83,8 +81,7 @@ class _BerandaSuperadminPageState extends State<BerandaSuperadminPage> {
     setState(() => _isLoadingArticles = true);
     try {
       final all = await ArtikelService().getAllArticles();
-      final sorted = List<ArtikelModel>.from(all);
-      sorted.sort((a, b) => (b.id ?? '').compareTo(a.id ?? ''));
+      final sorted = ArtikelService.sortLatest(all);
       if (!mounted) return;
       setState(() {
         _latestArticles = sorted.take(8).toList();
@@ -514,12 +511,12 @@ class _BerandaSuperadminPageState extends State<BerandaSuperadminPage> {
                     ),
                   ),
 
-                  // Ilustrasi dokter (kanan)
+                  // Ilustrasi PMIK (kanan)
                   SizedBox(
                     width: 86,
                     height: 115,
                     child: Image.asset(
-                      'assets/images/dokter_superadmin_card.png',
+                      'assets/images/pmik_admin_card.png',
                       fit: BoxFit.contain,
                       alignment: Alignment.bottomCenter,
                       errorBuilder: (context, error, stackTrace) => const Icon(

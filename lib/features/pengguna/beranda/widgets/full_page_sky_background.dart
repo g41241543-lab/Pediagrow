@@ -148,7 +148,8 @@ class _FullPageSkyBackgroundState extends State<FullPageSkyBackground>
     final showHorizon = footerTop > 180.0;
 
     return IgnorePointer(
-      child: AnimatedBuilder(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
         animation: Listenable.merge([
           _cloudSlowCtrl,
           _cloudMedCtrl,
@@ -298,6 +299,7 @@ class _FullPageSkyBackgroundState extends State<FullPageSkyBackground>
             ],
           );
         },
+        ),
       ),
     );
   }

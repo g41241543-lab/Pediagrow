@@ -1,0 +1,22 @@
+{
+  "name": "pediagrow-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "check-token": "node src/satusehat/checkToken.js",
+    "test": "node test/app.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "firebase-admin": "^14.5.1",
+    "midtrans-client": "^1.4.3"
+  }
+}

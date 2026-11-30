@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 
-import '../../../../core/services/api_service.dart';
 import '../models/fasyankes_model.dart';
 
 /// Status izin dan kesiapan lokasi perangkat pengguna
@@ -219,25 +218,7 @@ class FasyankesService {
       }
     }
 
-    // 2. Jika API Key kosong atau tidak ada hasil, coba ambil dari backend server PediaGrow
-    if (list.isEmpty) {
-      try {
-        final dbData = await ApiService.getFasyankes();
-        if (dbData.isNotEmpty) {
-          list = dbData
-              .map((map) => FasyankesModel.fromDbMap(
-                    map,
-                    userLat: userLat,
-                    userLng: userLng,
-                  ))
-              .toList();
-        }
-      } catch (e) {
-        debugPrint('ApiService.getFasyankes fallback: $e');
-      }
-    }
-
-    // 3. Jika backend offline/kosong, gunakan dataset lokal fasyankes resmi terverifikasi Google Maps
+    // 2. Jika API Key kosong atau tidak ada hasil, gunakan dataset lokal fasyankes resmi terverifikasi Google Maps
     if (list.isEmpty) {
       list = _getVerifiedLocalFasyankes(userLat: userLat, userLng: userLng);
     }

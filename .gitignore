@@ -31,3 +31,15 @@ windows/flutter/generated_plugin_registrant.h
 
 # Mengabaikan file generated untuk macOS
 macos/Flutter/GeneratedPluginRegistrant.swift
+
+# Android release signing credentials & keystores
+android/key.properties
+*.jks
+*.keystore
+
+# Debug logs, JVM crash dumps, backup & scratch files
+flutter_0*.log
+flutter_0*.png
+android/hs_err_pid*.log
+*.bak
+scratch/

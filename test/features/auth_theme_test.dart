@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:pediagrow/core/services/theme_service.dart';
 import 'package:pediagrow/features/auth/auth_choice_page.dart';
 import 'package:pediagrow/features/auth/login_page.dart';
@@ -9,8 +10,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    await GoogleFonts.pendingFonts([
+      GoogleFonts.lato(),
+      GoogleFonts.lato(fontWeight: FontWeight.bold),
+      GoogleFonts.baloo2(fontWeight: FontWeight.bold),
+    ]);
   });
 
   Widget buildThemedApp({required Widget child, required ThemeMode mode}) {

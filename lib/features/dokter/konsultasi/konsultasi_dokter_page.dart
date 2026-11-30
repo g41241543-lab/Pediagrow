@@ -582,6 +582,7 @@ class _KonsultasiDokterPageState extends State<KonsultasiDokterPage>
 
         return StreamBuilder<List<KonsultasiSessionModel>>(
           stream: KonsultasiService.instance.streamSemuaSesiAktif(),
+          initialData: KonsultasiService.instance.cachedSemuaSesiAktif,
           builder: (context, sessionSnap) {
             final activeSessions = sessionSnap.data ?? [];
             final firestoreBerlangsung = activeSessions

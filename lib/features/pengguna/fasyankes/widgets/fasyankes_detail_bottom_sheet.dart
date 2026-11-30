@@ -469,12 +469,14 @@ class FasyankesDetailBottomSheet extends StatelessWidget {
             if (photoUrl != null && photoUrl.startsWith('assets/'))
               Image.asset(
                 photoUrl,
+                cacheWidth: 900,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => _buildFallbackPhotoHeader(isDark),
               )
             else if (photoUrl != null && photoUrl.startsWith('http'))
               Image.network(
                 photoUrl,
+                cacheWidth: 900,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => _buildFallbackPhotoHeader(isDark),
               )

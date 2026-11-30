@@ -17,6 +17,7 @@ import '../../../../shared/widgets/illustration_forest_footer.dart';
 import '../../../../shared/widgets/pedia_banner.dart';
 
 import '../../../../shared/widgets/pedia_bottom_nav_bar.dart';
+import '../../../../shared/widgets/pedia_confirm_dialog.dart';
 
 import '../../../pengguna/mpasi/detail_resep_page.dart';
 
@@ -94,8 +95,6 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
   List<ResepMpasiModel> _recipes = [];
 
   bool _isLoading = true;
-
-  bool _isDeleting = false;
 
   String? _errorMessage;
 
@@ -298,215 +297,12 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
 
 
   Future<void> _confirmDeleteResep(ResepMpasiModel resep) async {
-
-    if (_isDeleting) return;
-
-    _isDeleting = true;
-
-    try {
-
-      final confirmed = await showDialog<bool>(
-
-        context: context,
-
-        barrierDismissible: true,
-
-        barrierColor: Colors.black54,
-
-        builder: (dialogCtx) {
-
-        return Dialog(
-
-          shape: RoundedRectangleBorder(
-
-            borderRadius: BorderRadius.circular(18.0),
-
-          ),
-
-          elevation: 4,
-
-          backgroundColor: _cardBg,
-
-          insetPadding: const EdgeInsets.symmetric(horizontal: 32.0),
-
-          child: Padding(
-
-            padding: const EdgeInsets.fromLTRB(24.0, 24.0, 24.0, 20.0),
-
-            child: Column(
-
-              mainAxisSize: MainAxisSize.min,
-
-              crossAxisAlignment: CrossAxisAlignment.center,
-
-              children: [
-
-                Text(
-
-                  'Hapus Data',
-
-                  textAlign: TextAlign.center,
-
-                  style: GoogleFonts.lato(
-
-                    fontSize: 18.0,
-
-                    fontWeight: FontWeight.bold,
-
-                    color: _textBlack,
-
-                  ),
-
-                ),
-
-                const SizedBox(height: 12.0),
-
-                Text(
-
-                  'Mohon pastikan ulang sebelum menghapus resep MPASI. Apakah anda yakin ingin menghapus?',
-
-                  textAlign: TextAlign.center,
-
-                  style: GoogleFonts.lato(
-
-                    fontSize: 13.5,
-
-                    color: _textGrey,
-
-                    height: 1.45,
-
-                  ),
-
-                ),
-
-                const SizedBox(height: 24.0),
-
-                Row(
-
-                  children: [
-
-                    // Tombol "Ya" di kiri
-
-                    Expanded(
-
-                      child: SizedBox(
-
-                        height: 44.0,
-
-                        child: OutlinedButton(
-
-                          onPressed: () => Navigator.of(dialogCtx).pop(true),
-
-                          style: OutlinedButton.styleFrom(
-
-                            backgroundColor: _cardBg,
-
-                            side: BorderSide(
-
-                              color: _borderColor,
-
-                              width: 1.0,
-
-                            ),
-
-                            shape: RoundedRectangleBorder(
-
-                              borderRadius: BorderRadius.circular(10.0),
-
-                            ),
-
-                            elevation: 0,
-
-                          ),
-
-                          child: Text(
-
-                            'Ya',
-
-                            style: GoogleFonts.lato(
-
-                              fontSize: 15.0,
-
-                              fontWeight: FontWeight.bold,
-
-                              color: _colorPrimaryBlue,
-
-                            ),
-
-                          ),
-
-                        ),
-
-                      ),
-
-                    ),
-
-                    const SizedBox(width: 12.0),
-
-                    // Tombol "Tidak" di kanan
-
-                    Expanded(
-
-                      child: SizedBox(
-
-                        height: 44.0,
-
-                        child: ElevatedButton(
-
-                          onPressed: () => Navigator.of(dialogCtx).pop(false),
-
-                          style: ElevatedButton.styleFrom(
-
-                            backgroundColor: _colorPrimaryBlue,
-
-                            foregroundColor: Colors.white,
-
-                            elevation: 0,
-
-                            shape: RoundedRectangleBorder(
-
-                              borderRadius: BorderRadius.circular(10.0),
-
-                            ),
-
-                          ),
-
-                          child: Text(
-
-                            'Tidak',
-
-                            style: GoogleFonts.lato(
-
-                              fontSize: 15.0,
-
-                              fontWeight: FontWeight.bold,
-
-                              color: Colors.white,
-
-                            ),
-
-                          ),
-
-                        ),
-
-                      ),
-
-                    ),
-
-                  ],
-
-                ),
-
-              ],
-
-            ),
-
-          ),
-
-        );
-
-      },
-
+    final confirmed = await PediaConfirmDialog.show(
+      context,
+      title: 'Hapus Resep MPASI',
+      message: 'Apakah Anda yakin ingin menghapus resep "${resep.judul}"?',
+      cancelText: 'Batal',
+      confirmText: 'Hapus',
     );
 
 
@@ -544,12 +340,6 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
         PediaBanner.showError(context, message: 'Gagal menghapus resep: $e');
 
       }
-
-    }
-
-    } finally {
-
-      _isDeleting = false;
 
     }
 
@@ -616,8 +406,6 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
       child: Scaffold(
 
         backgroundColor: _scaffoldBg,
-
-        resizeToAvoidBottomInset: false,
 
         bottomNavigationBar: _buildBottomNavigationBar(),
 
@@ -1023,95 +811,97 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
 
 
 
-    final footerImageH = MediaQuery.sizeOf(context).width * (768.0 / 1376.0);
+    if (_recipes.isEmpty) {
 
-    return Stack(
+      return Center(
 
-      children: [
+        child: Column(
 
-        // Ilustrasi forest tetap (tidak bergerak) di atas navbar, sama seperti di beranda
+          mainAxisAlignment: MainAxisAlignment.center,
 
-        const Positioned(
+          children: [
 
-          left: 0,
+            Icon(
 
-          right: 0,
+              Icons.receipt_long_outlined,
 
-          bottom: 0,
+              size: 56.0,
 
-          child: IgnorePointer(
+              color: _borderColor,
 
-            child: IllustrationForestFooter(fit: BoxFit.fitWidth),
+            ),
 
-          ),
+            const SizedBox(height: 12.0),
 
-        ),
+            Text(
 
-        if (_recipes.isEmpty)
+              'Belum ada resep MPASI',
 
-          Center(
+              style: GoogleFonts.lato(
 
-            child: Padding(
+                fontSize: 15.0,
 
-              padding: EdgeInsets.only(bottom: footerImageH * 0.55),
+                fontWeight: FontWeight.bold,
 
-              child: Column(
-
-                mainAxisAlignment: MainAxisAlignment.center,
-
-                children: [
-
-                  Icon(
-
-                    Icons.receipt_long_outlined,
-
-                    size: 56.0,
-
-                    color: _borderColor,
-
-                  ),
-
-                  const SizedBox(height: 12.0),
-
-                  Text(
-
-                    'Belum ada resep MPASI',
-
-                    style: GoogleFonts.lato(
-
-                      fontSize: 15.0,
-
-                      fontWeight: FontWeight.bold,
-
-                      color: _textGrey,
-
-                    ),
-
-                  ),
-
-                ],
+                color: _textGrey,
 
               ),
 
             ),
 
-          )
+          ],
 
-        else
+        ),
 
-          ListView.builder(
+      );
 
-            physics: const ClampingScrollPhysics(),
+    }
 
-            padding: EdgeInsets.fromLTRB(16.0, 4.0, 16.0, footerImageH + 24.0),
 
-            itemCount: _recipes.length,
 
-            itemBuilder: (context, index) => _buildRecipeCard(_recipes[index]),
+    return SingleChildScrollView(
 
-          ),
+      child: IntrinsicHeight(
 
-      ],
+        child: Column(
+
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+
+          children: [
+
+            const SizedBox(height: 4.0),
+
+            for (final resep in _recipes)
+
+              Padding(
+
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+
+                child: _buildRecipeCard(resep),
+
+              ),
+
+
+
+            // Spacer fleksibel agar ilustrasi menempel di dasar bila item sedikit
+
+            const Spacer(),
+
+
+
+            const SizedBox(height: 16.0),
+
+
+
+            // Ilustrasi footer scrollable (sama seperti daftar_pengguna_page)
+
+            const IllustrationForestFooter(fit: BoxFit.fitWidth),
+
+          ],
+
+        ),
+
+      ),
 
     );
 

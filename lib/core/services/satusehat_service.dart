@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 /// Model data pasien sederhana hasil respons SATUSEHAT (FHIR Patient Resource)
@@ -60,36 +58,19 @@ class SatuSehatPatient {
 }
 
 /// Service komunikasi antara aplikasi mobile PediaGrow (Flutter)
-/// dan backend SATUSEHAT proxy (satusehat-mobile-backend).
+/// dan backend terpadu PediaGrow (SATUSEHAT & Midtrans) di Vercel.
 class SatuSehatService {
-  /// APP_API_KEY dari .env backend
-  static const String appApiKey = 'Pediagrow MIK 5C';
+  /// APP_API_KEY dari Environment Variables backend (dapat di-override via --dart-define=APP_API_KEY=...)
+  static const String appApiKey = String.fromEnvironment(
+    'APP_API_KEY',
+    defaultValue: 'Pediagrow MIK 5C',
+  );
 
-  /// IP Wi-Fi laptop untuk pengujian di HP Android fisik
-  static const String defaultLaptopIp = '10.125.105.9';
+  /// Base URL backend terpadu di Vercel
+  static const String defaultBaseUrl = 'https://pediagrow-backend.vercel.app';
 
-  /// Ubah ke `true` jika Anda menguji di HP Android fisik via Wi-Fi.
-  /// Biarkan `false` jika Anda menguji di Emulator Android Studio.
-  static bool usePhysicalDevice = true;
-
-  /// Mendapatkan Base URL backend sesuai platform running
-  static String get baseUrl {
-    if (kIsWeb) {
-      return 'http://localhost:3000';
-    }
-    try {
-      if (Platform.isAndroid) {
-        return usePhysicalDevice
-            ? 'http://$defaultLaptopIp:3000'
-            : 'http://10.0.2.2:3000';
-      } else if (Platform.isIOS) {
-        return 'http://localhost:3000';
-      } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-        return 'http://127.0.0.1:3000';
-      }
-    } catch (_) {}
-    return 'http://10.0.2.2:3000';
-  }
+  /// Mendapatkan Base URL backend SATUSEHAT
+  static String get baseUrl => defaultBaseUrl;
 
   static Map<String, String> get _headers => {
         'Content-Type': 'application/json',
@@ -108,8 +89,10 @@ class SatuSehatService {
     final url = Uri.parse('$host/patients?nik=$cleanNik');
 
     final response = await http.get(url, headers: _headers).timeout(
-          const Duration(seconds: 15),
-          onTimeout: () => throw Exception('Koneksi timeout. Pastikan backend SATUSEHAT (npm start) sudah berjalan.'),
+          const Duration(seconds: 25),
+          onTimeout: () => throw Exception(
+            'Koneksi timeout ke backend SATUSEHAT. Periksa koneksi internet Anda.',
+          ),
         );
 
     if (response.statusCode == 200) {
@@ -147,7 +130,7 @@ class SatuSehatService {
         'address': address ?? 'Jl. Medan Merdeka Barat No. 1',
         'city': city ?? 'Jakarta Pusat',
       }),
-    ).timeout(const Duration(seconds: 15));
+    ).timeout(const Duration(seconds: 25));
 
     if (response.statusCode == 201 || response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -166,17 +149,19 @@ class SatuSehatService {
     DateTime? recordDate,
   }) async {
     final url = Uri.parse('$baseUrl/children/growth');
-    final response = await http.post(
-      url,
-      headers: _headers,
-      body: jsonEncode({
-        'patientIhs': patientIhs,
-        'weightKg': weightKg,
-        'heightCm': heightCm,
-        'headCircumferenceCm': headCircumferenceCm,
-        'recordDate': recordDate?.toIso8601String(),
-      }),
-    );
+    final response = await http
+        .post(
+          url,
+          headers: _headers,
+          body: jsonEncode({
+            'patientIhs': patientIhs,
+            'weightKg': weightKg,
+            'heightCm': heightCm,
+            'headCircumferenceCm': headCircumferenceCm,
+            'recordDate': recordDate?.toIso8601String(),
+          }),
+        )
+        .timeout(const Duration(seconds: 30));
 
     if (response.statusCode == 201) {
       return jsonDecode(response.body) as Map<String, dynamic>;
@@ -198,21 +183,23 @@ class SatuSehatService {
     String? city,
   }) async {
     final url = Uri.parse('$baseUrl/children/sync-profile');
-    final response = await http.post(
-      url,
-      headers: _headers,
-      body: jsonEncode({
-        'nik': nik.trim(),
-        'name': name.trim(),
-        'gender': gender,
-        'birthDate': birthDate,
-        'weightKg': weightKg,
-        'heightCm': heightCm,
-        'headCircumferenceCm': headCircumferenceCm,
-        'address': address ?? 'Jl. Kalimantan No. 37',
-        'city': city ?? 'Jember',
-      }),
-    );
+    final response = await http
+        .post(
+          url,
+          headers: _headers,
+          body: jsonEncode({
+            'nik': nik.trim(),
+            'name': name.trim(),
+            'gender': gender,
+            'birthDate': birthDate,
+            'weightKg': weightKg,
+            'heightCm': heightCm,
+            'headCircumferenceCm': headCircumferenceCm,
+            'address': address ?? 'Jl. Kalimantan No. 37',
+            'city': city ?? 'Jember',
+          }),
+        )
+        .timeout(const Duration(seconds: 35));
 
     if (response.statusCode == 201 || response.statusCode == 200) {
       return jsonDecode(response.body) as Map<String, dynamic>;
