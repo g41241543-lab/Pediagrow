@@ -615,9 +615,9 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
     try {
       final XFile? file = await _picker.pickImage(
         source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
+        maxWidth: StorageService.contentMaxDimension,
+        maxHeight: StorageService.contentMaxDimension,
+        imageQuality: StorageService.contentImageQuality,
       );
 
       if (file != null) {
@@ -1573,7 +1573,7 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
     final bool isNetworkImage =
         imageUrl != null &&
         (imageUrl.startsWith('http://') || imageUrl.startsWith('https://'));
-    final bool isLocalImage = filePath != null && File(filePath).existsSync();
+    final bool isLocalImage = StorageService.isLocalImagePath(filePath);
 
     if (!isBase64Image && !isNetworkImage && !isLocalImage) {
       return const SizedBox.shrink();
@@ -1603,6 +1603,8 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
               width: 220,
               height: 165,
               fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  const SizedBox.shrink(),
             ),
     );
 
@@ -2102,8 +2104,17 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
           );
         } else if (isNetwork) {
           imgWidget = Image.network(imageUrl, fit: BoxFit.contain);
-        } else if (filePath != null && File(filePath).existsSync()) {
-          imgWidget = Image.file(File(filePath), fit: BoxFit.contain);
+        } else if (StorageService.isLocalImagePath(filePath)) {
+          imgWidget = StorageService.buildImageWidget(
+            filePath,
+            fit: BoxFit.contain,
+            errorWidget: const Center(
+              child: Text(
+                'Gambar tidak dapat dimuat',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+          );
         } else {
           imgWidget = const Center(
             child: Text(

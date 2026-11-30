@@ -4,15 +4,15 @@
 /// yang dibutuhkan agar Google Play Services dapat mengenali aplikasi.
 class GoogleAuthConfig {
   /// Nama package Android resmi aplikasi
-  static const String androidPackageName = 'com.example.pediagrow';
+  static const String androidPackageName = 'com.pediagrow.app';
 
   /// SHA-1 Debug Certificate Fingerprint dari mesin/keystore pengembangan
   static const String debugSha1 =
-      '7E:29:68:9E:26:81:DE:AC:A0:44:EA:E3:8E:20:E0:6B:7C:F2:39:8D';
+      'E2:97:71:3B:16:5D:42:D0:45:42:20:B4:E0:64:DC:C5:49:D0:D8:CA';
 
   /// SHA-256 Debug Certificate Fingerprint
   static const String debugSha256 =
-      '06:27:7E:E7:5C:E4:54:DC:95:03:B5:EC:CB:A9:54:64:21:6A:A5:A8:2B:F1:96:46:CC:D6:9F:57:A4:81:4C:CF';
+      '7F:F2:20:9F:0E:1C:73:4E:DF:0D:B1:79:BA:DE:07:69:09:65:29:F6:60:F4:7F:C1:2D:AC:1C:21:89:70:C6:DD';
 
   /// Web Client ID (OAuth 2.0 Web Application) dari Google Cloud Console.
   /// Isi ini jika Anda sudah membuat Web Client ID di Google Cloud Console.

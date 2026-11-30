@@ -420,9 +420,9 @@ class _TambahAnakPageState extends State<TambahAnakPage> {
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
-        maxWidth: 1000,
-        maxHeight: 1000,
-        imageQuality: 85,
+        maxWidth: StorageService.contentMaxDimension,
+        maxHeight: StorageService.contentMaxDimension,
+        imageQuality: StorageService.contentImageQuality,
       );
 
       if (pickedFile == null) return;

@@ -399,10 +399,12 @@ class _LoginPageState extends State<LoginPage> {
                               isDark
                                   ? 'assets/images/login_illustration_dark.png'
                                   : 'assets/images/login_illustration.png',
+                              cacheWidth: 720,
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) {
                                 return Image.asset(
                                   'assets/images/family_illustration.png',
+                                  cacheWidth: 720,
                                   fit: BoxFit.contain,
                                 );
                               },

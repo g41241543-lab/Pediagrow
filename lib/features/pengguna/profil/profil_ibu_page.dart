@@ -204,9 +204,9 @@ class _ProfilIbuPageState extends State<ProfilIbuPage> {
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 85,
+        maxWidth: StorageService.avatarMaxDimension,
+        maxHeight: StorageService.avatarMaxDimension,
+        imageQuality: StorageService.pickerImageQuality,
       );
 
       if (pickedFile != null) {
@@ -422,22 +422,7 @@ class _ProfilIbuPageState extends State<ProfilIbuPage> {
                             controller: _nikController,
                             label: 'NIK (Nomor Induk Kependudukan)',
                             hint: '16 digit NIK Orang Tua',
-                            keyboardType: TextInputType.number,
-                            maxLength: 16,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(16),
-                            ],
-                            isRequired: true,
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'NIK tidak boleh kosong';
-                              }
-                              if (val.trim().length != 16) {
-                                return 'NIK harus 16 digit angka';
-                              }
-                              return null;
-                            },
+                            readOnly: true,
                           ),
                           const SizedBox(height: 14),
 

@@ -31,6 +31,15 @@ export function loadConfig(env = process.env, { strict = false } = {}) {
       clientKey: env.MIDTRANS_CLIENT_KEY || '',
       isProduction: String(env.MIDTRANS_IS_PRODUCTION || 'false').toLowerCase() === 'true',
     },
+    firebase: {
+      serviceAccountJson: env.FIREBASE_SERVICE_ACCOUNT_JSON || '',
+      projectId: env.FIREBASE_PROJECT_ID || '',
+      clientEmail: env.FIREBASE_CLIENT_EMAIL || '',
+      privateKey: String(env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+      useApplicationDefault:
+        String(env.FIREBASE_USE_ADC || '').toLowerCase() === 'true' ||
+        Boolean(env.GOOGLE_APPLICATION_CREDENTIALS),
+    },
   };
 
   if (strict) {
@@ -71,4 +80,17 @@ export function assertMidtransConfigured(midtransConfig) {
     err.status = 500;
     throw err;
   }
+}
+
+export function isFirebaseConfigured(firebaseConfig) {
+  if (!firebaseConfig) return false;
+  if (firebaseConfig.serviceAccountJson) return true;
+  if (
+    firebaseConfig.projectId &&
+    firebaseConfig.clientEmail &&
+    firebaseConfig.privateKey
+  ) {
+    return true;
+  }
+  return Boolean(firebaseConfig.useApplicationDefault);
 }

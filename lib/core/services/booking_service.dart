@@ -43,31 +43,9 @@ class BookingService {
             return BookingConsultationModel.fromDoc(doc);
           }).toList();
 
-          // Dokter valid di Firestore hanya dr. Reny dan dr. Zaskia
-          // Otomatis hapus booking yang fiktif, bukan dokter resmi, atau sudah lewat dari Firebase Firestore
+          // Otomatis hapus hanya booking yang benar-benar sudah lewat (expired) dari Firestore
           final validList = <BookingConsultationModel>[];
           for (final b in allList) {
-            final docName = b.doctor.name.toLowerCase();
-            final childName = b.child.name.toLowerCase();
-
-            final isAllowedDoctor = docName.contains('reny') || docName.contains('zaskia');
-            final isFake = !isAllowedDoctor ||
-                b.id == 'book_1' ||
-                b.id == 'book_2' ||
-                b.id == 'book_3' ||
-                childName.contains('devaro') ||
-                childName.contains('anita'); // Anita di riwayat booking lama yang kadaluarsa
-
-            if (isFake) {
-              try {
-                await _db.collection(_collectionName).doc(b.id).delete();
-                debugPrint('[BookingService] Otomatis menghapus booking fiktif dari Firestore: ${b.id} (${b.doctor.name})');
-              } catch (e) {
-                debugPrint('[BookingService] Gagal menghapus booking fiktif: $e');
-              }
-              continue;
-            }
-
             if (b.isExpired) {
               try {
                 await _db.collection(_collectionName).doc(b.id).delete();
@@ -85,6 +63,9 @@ class BookingService {
 
           final distinctList = _deduplicateBookings(validList);
           bookingsNotifier.value = distinctList;
+          if (distinctList.isNotEmpty) {
+            _startAutoCleanupTimer();
+          }
 
           // Perbarui activeBookingNotifier jika ada booking yang sedang aktif
           _updateActiveBooking(distinctList);
@@ -138,7 +119,7 @@ class BookingService {
   /// Timer pembersihan berkala untuk menghapus jadwal yang baru saja lewat
   void _startAutoCleanupTimer() {
     if (bookingsNotifier.value.isEmpty) return;
-    _cleanupTimer?.cancel();
+    if (_cleanupTimer != null && _cleanupTimer!.isActive) return;
     _cleanupTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _cleanupExpiredBookings();
     });
@@ -287,6 +268,7 @@ class BookingService {
     _sortBookings(currentList);
     final distinctList = _deduplicateBookings(currentList);
     bookingsNotifier.value = distinctList;
+    _startAutoCleanupTimer();
     if (activeBookingNotifier.value == null || activeBookingNotifier.value!.id == modelToSave.id) {
       activeBookingNotifier.value = modelToSave;
     }
@@ -475,6 +457,7 @@ class BookingService {
     _sortBookings(currentList);
     final distinctList = _deduplicateBookings(currentList);
     bookingsNotifier.value = distinctList;
+    _startAutoCleanupTimer();
     activeBookingNotifier.value = newBooking;
 
     // Otomatis sinkronisasi event & alarm pengingat ke Google Kalender pengguna
@@ -607,8 +590,13 @@ class BookingService {
         .where((b) => b.id == bookingId)
         .firstOrNull;
 
-    // Ubah status booking menjadi 'Dibatalkan'
-    updateBookingStatus(bookingId, 'Dibatalkan');
+    // Update state lokal seketika
+    final list = List<BookingConsultationModel>.from(bookingsNotifier.value)
+      ..removeWhere((b) => b.id == bookingId);
+    bookingsNotifier.value = list;
+    if (activeBookingNotifier.value?.id == bookingId) {
+      activeBookingNotifier.value = null;
+    }
 
     // 1. Batalkan pengingat jadwal konsultasi di sistem HP (agar tidak muncul setelah booking dihapus)
     NotificationService().cancelBookingReminder(bookingId);
@@ -629,7 +617,7 @@ class BookingService {
       );
     }
 
-    // 3. Hapus booking dari Cloud Firestore
+    // 3. Hapus booking dari Cloud Firestore (cukup sekali)
     try {
       await _db.collection(_collectionName).doc(bookingId).delete();
       debugPrint('[BookingService] Sukses menghapus booking $bookingId yang dibatalkan');

@@ -20,6 +20,7 @@ class ArtikelModel {
   final String? deskripsi;
   final String? pengertian;
   final String isiLengkap; // Teks lengkap atau konten dinamis tambahan
+  final DateTime? createdAt;
 
   const ArtikelModel({
     this.id,
@@ -33,6 +34,7 @@ class ArtikelModel {
     this.deskripsi,
     this.pengertian,
     this.isiLengkap = '',
+    this.createdAt,
   });
 
   /// Alias kompatibilitas untuk judul
@@ -150,6 +152,7 @@ class ArtikelModel {
       deskripsi: ringkasan,
       pengertian: text(d['pengertian']) ?? ringkasan,
       isiLengkap: (d['isiLengkap'] as String?) ?? ringkasan ?? '',
+      createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
   }
 
@@ -182,6 +185,7 @@ class ArtikelModel {
     String? deskripsi,
     String? pengertian,
     String? isiLengkap,
+    DateTime? createdAt,
   }) {
     return ArtikelModel(
       id: id ?? this.id,
@@ -195,6 +199,7 @@ class ArtikelModel {
       deskripsi: deskripsi ?? this.deskripsi,
       pengertian: pengertian ?? this.pengertian,
       isiLengkap: isiLengkap ?? this.isiLengkap,
+      createdAt: createdAt ?? this.createdAt,
     );
   }
 

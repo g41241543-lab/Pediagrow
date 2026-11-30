@@ -60,8 +60,11 @@ class SatuSehatPatient {
 /// Service komunikasi antara aplikasi mobile PediaGrow (Flutter)
 /// dan backend terpadu PediaGrow (SATUSEHAT & Midtrans) di Vercel.
 class SatuSehatService {
-  /// APP_API_KEY dari Environment Variables backend
-  static const String appApiKey = 'Pediagrow MIK 5C';
+  /// APP_API_KEY dari Environment Variables backend (dapat di-override via --dart-define=APP_API_KEY=...)
+  static const String appApiKey = String.fromEnvironment(
+    'APP_API_KEY',
+    defaultValue: 'Pediagrow MIK 5C',
+  );
 
   /// Base URL backend terpadu di Vercel
   static const String defaultBaseUrl = 'https://pediagrow-backend.vercel.app';

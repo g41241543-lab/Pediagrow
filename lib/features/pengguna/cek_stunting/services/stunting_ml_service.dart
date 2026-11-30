@@ -178,14 +178,6 @@ class StuntingMlService {
   static const int minSupportedAgeMonths = 1;
   static const int maxSupportedAgeMonths = 59;
 
-  /// Dipertahankan hanya agar file lain yang masih mereferensikannya tidak
-  /// error saat build. Tidak lagi berpengaruh karena tidak ada panggilan HTTP.
-  @Deprecated('Tidak dipakai lagi: model Random Forest sudah tertanam di aplikasi.')
-  static const String defaultDeviceIp = '10.125.173.83';
-
-  @Deprecated('Tidak dipakai lagi: model Random Forest sudah tertanam di aplikasi.')
-  static String? backendBaseUrlOverride;
-
   /// Memprediksi status stunting. Tetap `Future` agar pemanggil yang memakai
   /// `await` tidak perlu diubah.
   static Future<StuntingPredictionResult> predict(

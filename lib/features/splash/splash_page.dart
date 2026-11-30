@@ -97,19 +97,24 @@ class _SplashPageState extends State<SplashPage>
 
   bool _hasNavigated = false;
   bool _isInitialized = false;
+  bool _isDestinationResolved = false;
   SessionDestination _resolvedDestination = const SessionDestination(
     page: AuthChoicePage(),
   );
+  late final Future<SessionDestination> _destinationFuture;
 
   @override
   void initState() {
     super.initState();
 
-    // Evaluasi destinasi session sedini mungkin di background
-    SessionService().getInitialDestination().then((dest) {
+    // Evaluasi destinasi session sedini mungkin di background dan simpan future-nya
+    // agar navigasi selalu menunggu hasil pengecekan sesi (bebas race condition).
+    _destinationFuture = SessionService().getInitialDestination().then((dest) {
       if (mounted) {
         _resolvedDestination = dest;
+        _isDestinationResolved = true;
       }
+      return dest;
     });
 
     _controller = AnimationController(
@@ -324,11 +329,27 @@ class _SplashPageState extends State<SplashPage>
     // -------------------------------------------------------------------------
   }
 
-  void _navigateToNextScreen() {
+  Future<void> _navigateToNextScreen() async {
     if (!mounted || _hasNavigated) return;
     _hasNavigated = true;
 
-    _doNavigate(_resolvedDestination);
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (_isDestinationResolved || isTest) {
+      _doNavigate(_resolvedDestination);
+      return;
+    }
+
+    SessionDestination destination;
+    try {
+      destination = await _destinationFuture.timeout(
+        const Duration(seconds: 5),
+      );
+    } catch (_) {
+      destination = _resolvedDestination;
+    }
+
+    if (!mounted) return;
+    _doNavigate(destination);
   }
 
   void _doNavigate(SessionDestination destination) {

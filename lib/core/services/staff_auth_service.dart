@@ -174,9 +174,7 @@ class StaffAuthService {
     try {
       final normalized = email.trim().toLowerCase();
       if (normalized == defaultSuperadminEmail.toLowerCase() ||
-          normalized.contains('superadmin') ||
-          normalized == defaultDokterEmail.toLowerCase() ||
-          normalized.contains('dokter')) {
+          normalized == defaultDokterEmail.toLowerCase()) {
         return true;
       }
 

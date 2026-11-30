@@ -79,14 +79,26 @@ class _PmikAdminShellState extends State<PmikAdminShell> {
       },
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
-        // IndexedStack mempertahankan state tiap tab — tidak ada rebuild, instan 0 ms
+        // IndexedStack mempertahankan state tiap tab — TickerMode menjeda animasi tab tidak aktif
         body: IndexedStack(
           index: _currentIndex,
-          children: const [
-            BerandaPmikPage(inShell: true),
-            KonsultasiPmikAdminPage(inShell: true),
-            DaftarRiwayatKonsultasiAdminPage(inShell: true),
-            ProfilPmikPage(inShell: true),
+          children: [
+            TickerMode(
+              enabled: _currentIndex == 0,
+              child: const BerandaPmikPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 1,
+              child: const KonsultasiPmikAdminPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 2,
+              child: const DaftarRiwayatKonsultasiAdminPage(inShell: true),
+            ),
+            TickerMode(
+              enabled: _currentIndex == 3,
+              child: const ProfilPmikPage(inShell: true),
+            ),
           ],
         ),
         bottomNavigationBar: PediaBottomNavBar(

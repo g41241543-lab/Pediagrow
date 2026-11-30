@@ -44,8 +44,15 @@ class LocalPushService {
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+  bool _timeZonesInitialized = false;
   PushRole? _activeRole;
   String? _activeUserId;
+
+  void _ensureTimeZonesInitialized() {
+    if (_timeZonesInitialized) return;
+    tz.initializeTimeZones();
+    _timeZonesInitialized = true;
+  }
 
   // ============================================================
   // INISIALISASI
@@ -56,9 +63,6 @@ class LocalPushService {
   /// Harus dipanggil sekali di `main()` sebelum `runApp`.
   Future<void> init() async {
     if (_initialized) return;
-
-    // Inisialisasi basis data zona waktu untuk notifikasi terjadwal
-    tz.initializeTimeZones();
 
     const AndroidInitializationSettings androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -615,6 +619,7 @@ class LocalPushService {
     );
 
     try {
+      _ensureTimeZonesInitialized();
       final tzScheduled = tz.TZDateTime.from(scheduledDate, tz.local);
       await _plugin.zonedSchedule(
         id,

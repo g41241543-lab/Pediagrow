@@ -302,6 +302,7 @@ class _IllustrationForestFooterState extends State<IllustrationForestFooter>
     bool isDark,
     double? targetHeight,
   ) {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
     return ShaderMask(
       shaderCallback: (Rect bounds) {
         return const LinearGradient(
@@ -323,6 +324,7 @@ class _IllustrationForestFooterState extends State<IllustrationForestFooter>
             : 'assets/images/beranda_landscape_footer_fiks.png',
         width: double.infinity,
         height: targetHeight,
+        cacheWidth: isTest ? null : 1080,
         fit: widget.fit,
         alignment: Alignment.bottomCenter,
         errorBuilder: (context, error, stackTrace) => Container(

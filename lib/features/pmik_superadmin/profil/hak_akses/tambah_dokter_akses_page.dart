@@ -232,9 +232,9 @@ class _TambahDokterAksesPageState extends State<TambahDokterAksesPage> {
     try {
       final XFile? picked = await _picker.pickImage(
         source: source,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 85,
+        maxWidth: StorageService.avatarMaxDimension,
+        maxHeight: StorageService.avatarMaxDimension,
+        imageQuality: StorageService.pickerImageQuality,
       );
 
       if (picked != null) {

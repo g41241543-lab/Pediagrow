@@ -279,9 +279,9 @@ class _LengkapiProfilIbuPageState extends State<LengkapiProfilIbuPage> {
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 85,
+        maxWidth: StorageService.avatarMaxDimension,
+        maxHeight: StorageService.avatarMaxDimension,
+        imageQuality: StorageService.pickerImageQuality,
       );
       if (pickedFile != null) {
         await UserService().updateAvatar(pickedFile.path);

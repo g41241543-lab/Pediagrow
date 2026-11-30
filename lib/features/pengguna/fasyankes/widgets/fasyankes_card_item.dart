@@ -373,6 +373,7 @@ class FasyankesCardItem extends StatelessWidget {
                 photoUrl,
                 width: 52,
                 height: 52,
+                cacheWidth: 160,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => _buildFallbackThumbnail(isDark),
               )
@@ -381,6 +382,7 @@ class FasyankesCardItem extends StatelessWidget {
                     photoUrl,
                     width: 52,
                     height: 52,
+                    cacheWidth: 160,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => _buildFallbackThumbnail(isDark),
                   )

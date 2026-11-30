@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/artikel_model.dart';
 import '../../models/staff_account_model.dart';
@@ -47,6 +48,26 @@ class ArtikelService {
   /// Daftar artikel saat ini di memori (unmodifiable).
   List<ArtikelModel> get currentArticles =>
       List<ArtikelModel>.unmodifiable(_articlesNotifier.value);
+
+  /// Mengurutkan daftar artikel dari yang paling baru berdasarkan `createdAt`
+  /// (fallback ke perbandingan `id` jika `createdAt` belum tersedia).
+  static List<ArtikelModel> sortLatest(List<ArtikelModel> articles) {
+    final sorted = List<ArtikelModel>.from(articles);
+    sorted.sort((a, b) {
+      final ta = a.createdAt;
+      final tb = b.createdAt;
+      if (ta != null && tb != null) {
+        final cmp = tb.compareTo(ta);
+        if (cmp != 0) return cmp;
+      } else if (tb != null) {
+        return 1;
+      } else if (ta != null) {
+        return -1;
+      }
+      return (b.id ?? '').compareTo(a.id ?? '');
+    });
+    return sorted;
+  }
 
   /// Testing helper untuk menyetel data artikel tanpa Firebase
   void setArticlesForTesting(List<ArtikelModel> articles) {
@@ -132,14 +153,21 @@ class ArtikelService {
   /// dijalankan dua perangkat bersamaan (tidak menghasilkan duplikat).
   Future<void> _seedIfEmpty() async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('artikel_kesehatan_seeded') == true) return;
+
       final col = _col;
       if (col == null) return;
       final check = await col.limit(1).get();
-      if (check.docs.isNotEmpty) return;
+      if (check.docs.isNotEmpty) {
+        await prefs.setBool('artikel_kesehatan_seeded', true);
+        return;
+      }
 
       final batch = FirebaseFirestore.instance.batch();
       _addSeedToBatch(batch);
       await batch.commit();
+      await prefs.setBool('artikel_kesehatan_seeded', true);
     } catch (e) {
       // Jangan menggagalkan pemuatan daftar hanya karena seed gagal.
       debugPrint('Seed artikel_kesehatan dilewati: $e');

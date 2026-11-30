@@ -3,12 +3,10 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/soal_model.dart';
 import '../../models/staff_account_model.dart';
-import 'api_service.dart';
 import 'staff_auth_service.dart';
 
 /// Service untuk mengelola Bank Soal Kuis Parenting (25 Soal & CRUD).
@@ -144,30 +142,7 @@ class SoalService {
       }
     }
 
-    // 2. Coba API HTTP Backend jika ada
-    try {
-      final root = await ApiService.getEffectiveBaseUrl();
-      final response = await http
-          .get(
-            Uri.parse('$root/permainan/get_soal.php'),
-            headers: {'Accept': 'application/json; charset=utf-8'},
-          )
-          .timeout(_timeout);
-
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-        if (decoded is List && decoded.isNotEmpty) {
-          final apiList = decoded
-              .map((e) => SoalModel.fromJson(e as Map<String, dynamic>))
-              .toList();
-          _cache = List<SoalModel>.from(apiList);
-          await _saveToLocalPrefs(apiList);
-          return apiList;
-        }
-      }
-    } catch (_) {}
-
-    // 3. Fallback memory atau SharedPreferences atau Asset
+    // 2. Fallback memory atau SharedPreferences atau Asset
     return loadInitialSoal();
   }
 
@@ -298,18 +273,6 @@ class SoalService {
       }
     }
 
-    // Simpan ke API HTTP jika ada
-    try {
-      final root = await ApiService.getEffectiveBaseUrl();
-      await http
-          .post(
-            Uri.parse('$root/permainan/tambah_soal.php'),
-            headers: {'Content-Type': 'application/json; charset=utf-8'},
-            body: jsonEncode(newSoal.toJson()),
-          )
-          .timeout(_timeout);
-    } catch (_) {}
-
     // Perbarui cache memori dan lokal
     currentList.add(newSoal);
     _cache = List<SoalModel>.from(currentList);
@@ -387,18 +350,6 @@ class SoalService {
       }
     }
 
-    // Update API HTTP
-    try {
-      final root = await ApiService.getEffectiveBaseUrl();
-      await http
-          .post(
-            Uri.parse('$root/permainan/update_soal.php'),
-            headers: {'Content-Type': 'application/json; charset=utf-8'},
-            body: jsonEncode(updatedSoal.toJson()),
-          )
-          .timeout(_timeout);
-    } catch (_) {}
-
     currentList[idx] = updatedSoal;
     _cache = List<SoalModel>.from(currentList);
     await _saveToLocalPrefs(currentList);
@@ -440,18 +391,6 @@ class SoalService {
         debugPrint('Firestore hapusSoal error: $e');
       }
     }
-
-    // Hapus dari API HTTP
-    try {
-      final root = await ApiService.getEffectiveBaseUrl();
-      await http
-          .post(
-            Uri.parse('$root/permainan/hapus_soal.php'),
-            headers: {'Content-Type': 'application/json; charset=utf-8'},
-            body: jsonEncode({'id': id}),
-          )
-          .timeout(_timeout);
-    } catch (_) {}
 
     currentList.removeAt(idx);
     _cache = List<SoalModel>.from(currentList);

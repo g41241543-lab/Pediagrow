@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'features/splash/splash_page.dart';
 
@@ -18,10 +19,15 @@ void main() async {
   await Firebase.initializeApp();
 
   // ThemeService dan SessionService hanya membaca SharedPreferences (lokal, cepat).
-  // Jalankan paralel setelah Firebase siap — tidak ada dependensi antar keduanya.
+  // Sekaligus pre-load font utama dari asset lokal (assets/google_fonts/) agar frame 1 bebas jeda.
   await Future.wait([
     ThemeService().init(),
     SessionService().init(),
+    GoogleFonts.pendingFonts([
+      GoogleFonts.lato(),
+      GoogleFonts.lato(fontWeight: FontWeight.bold),
+      GoogleFonts.baloo2(fontWeight: FontWeight.bold),
+    ]),
   ]);
 
   // Mengatur status bar transparan dan ikon gelap agar menyatu dengan background putih

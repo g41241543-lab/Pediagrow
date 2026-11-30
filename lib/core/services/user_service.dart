@@ -87,7 +87,9 @@ class UserService {
       }
 
       final prefs = await SharedPreferences.getInstance();
-      final savedUserId = prefs.getString(_prefKeyUserId);
+      final savedUserId =
+          prefs.getString(_prefKeyUserId) ??
+          prefs.getString('pediagrow_session_user_id');
 
       final db = _db;
       if (db == null || savedUserId == null || savedUserId.isEmpty) return;
