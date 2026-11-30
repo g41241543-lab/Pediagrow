@@ -7,7 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 
 import '../../../core/services/artikel_service.dart';
-
+import '../../../core/services/local_push_service.dart';
+import '../../../core/services/staff_auth_service.dart';
 import '../../../core/services/storage_service.dart';
 
 import '../../../models/artikel_model.dart';
@@ -25,8 +26,6 @@ import '../../features/pengguna/detail/detail_artikel_page.dart';
 import '../../features/pmik_admin/beranda/beranda_pmik_page.dart';
 
 import '../../features/pmik_superadmin/beranda/beranda_superadmin_page.dart';
-
-import '../../../core/services/staff_auth_service.dart';
 
 import '../../../models/staff_account_model.dart';
 
@@ -348,24 +347,24 @@ class _DaftarArtikelPageState extends State<DaftarArtikelPage> {
 
 
       if (targetId != null && targetId.isNotEmpty) {
-
         // Hapus dari sumber data bersama (Firestore / ArtikelService)
-
         await _artikelService.hapusArtikel(targetId);
-
       } else {
-
         // Fallback untuk data lokal / seed jika tanpa ID dokumen
-
         setState(() {
-
           _allArticles.removeWhere((a) => a.judul == artikel.judul);
-
           _applySearchFilter();
-
         });
-
       }
+
+      final staff = StaffAuthService().currentStaff;
+      final role =
+          staff?.isSuperAdmin == true ? PushRole.superadmin : PushRole.pmik;
+      LocalPushService().show(
+        title: 'Berhasil Menghapus Artikel',
+        body: 'Artikel "${artikel.judul}" telah dihapus dari sistem.',
+        targetRole: role,
+      );
 
 
 

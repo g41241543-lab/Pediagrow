@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/services/local_push_service.dart';
 import '../../../../core/services/resep_mpasi_service.dart';
 import '../../../../core/services/storage_service.dart';
 import '../../../../core/services/staff_auth_service.dart';
@@ -390,6 +391,15 @@ class _EditResepMpasiPageState extends State<EditResepMpasiPage> {
 
       // Simpan pembaruan langsung ke database Firestore
       await _service.updateResep(updatedResep);
+
+      final staff = StaffAuthService().currentStaff;
+      final role =
+          staff?.isSuperAdmin == true ? PushRole.superadmin : PushRole.pmik;
+      LocalPushService().show(
+        title: 'Berhasil Mengubah Resep MPASI',
+        body: 'Resep MPASI "${updatedResep.judul}" berhasil diperbarui.',
+        targetRole: role,
+      );
 
       if (!mounted) return;
       setState(() => _isSaving = false);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/services/local_push_service.dart';
 import '../../../../core/services/soal_service.dart';
 import '../../../../core/services/staff_auth_service.dart';
 import '../../../../models/soal_model.dart';
@@ -272,6 +273,15 @@ class _PermainanAdminPageState extends State<PermainanAdminPage>
   // NOTIFIKASI SUKSES / GAGAL
   // ──────────────────────────────────────────────────────────────────
   Future<void> _tampilkanNotif(String pesan, {required bool isError}) async {
+    final staff = StaffAuthService().currentStaff;
+    final role =
+        staff?.isSuperAdmin == true ? PushRole.superadmin : PushRole.pmik;
+    LocalPushService().show(
+      title: isError ? 'Peringatan' : 'Bank Soal Kuis',
+      body: pesan,
+      targetRole: role,
+    );
+
     setState(() {
       _notifMessage = pesan;
       _isNotifError = isError;

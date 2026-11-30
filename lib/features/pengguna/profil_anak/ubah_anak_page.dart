@@ -289,7 +289,15 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
     HapusAnakDialog.show(
       context,
       onConfirmDelete: () {
+        final childName = widget.child.name;
         ChildService().deleteChild(widget.child.id);
+        final currentUserId = UserService().currentUser.id;
+        LocalPushService().show(
+          title: 'Berhasil Menghapus Data Anak',
+          body: 'Data ananda "$childName" berhasil dihapus.',
+          targetRole: PushRole.pengguna,
+          targetUserId: currentUserId.isNotEmpty ? currentUserId : null,
+        );
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(
             builder: (_) => const BerandaPage(
@@ -525,6 +533,14 @@ class _UbahAnakPageState extends State<UbahAnakPage> {
         await UserService().updateNoKk(noKk);
         await ChildService().syncFamilyNoKk(noKk);
       }
+
+      final currentUserId = UserService().currentUser.id;
+      LocalPushService().show(
+        title: 'Berhasil Mengubah Data Anak',
+        body: 'Data ananda "${updatedChild.name}" berhasil diperbarui.',
+        targetRole: PushRole.pengguna,
+        targetUserId: currentUserId.isNotEmpty ? currentUserId : null,
+      );
 
       if (!mounted) return;
       setState(() => _isSaving = false);

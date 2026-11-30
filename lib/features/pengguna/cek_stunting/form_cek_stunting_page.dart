@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/services/child_service.dart';
+import '../../../core/services/local_push_service.dart';
 import '../../../core/services/stunting_limit_service.dart';
+import '../../../core/services/user_service.dart';
 import '../../../models/child_model.dart';
 import '../../Grafik_Pertumbuhan/services/growth_service.dart';
 import '../../../shared/widgets/illustration_forest_footer.dart';
@@ -470,6 +472,16 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
 
         // Catat satu sesi cek berhasil ke limit service
         StuntingLimitService().recordCheck(childId);
+
+        final currentUserId = UserService().currentUser.id;
+        final notifChild = _activeChild ?? widget.child;
+        LocalPushService().show(
+          title: 'Pemeriksaan Stunting Selesai',
+          body:
+              'Hasil pemeriksaan stunting ananda "${notifChild?.name ?? 'Anak'}" berhasil dicatat.',
+          targetRole: PushRole.pengguna,
+          targetUserId: currentUserId.isNotEmpty ? currentUserId : null,
+        );
       },
     );
 

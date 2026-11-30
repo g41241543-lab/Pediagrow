@@ -47,6 +47,7 @@ class PediaConfirmDialog extends StatelessWidget {
     Color confirmColor = const Color(0xFFDC2626),
     bool barrierDismissible = false,
   }) {
+    var isHandled = false;
     return showDialog<bool>(
       context: context,
       barrierDismissible: barrierDismissible,
@@ -57,10 +58,14 @@ class PediaConfirmDialog extends StatelessWidget {
         confirmText: confirmText,
         confirmColor: confirmColor,
         onConfirm: () {
+          if (isHandled) return;
+          isHandled = true;
           Navigator.of(dialogCtx).pop(true);
           onConfirm?.call();
         },
         onCancel: () {
+          if (isHandled) return;
+          isHandled = true;
           Navigator.of(dialogCtx).pop(false);
           onCancel?.call();
         },
