@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/services/artikel_service.dart';
+import '../../../core/services/firebase_storage_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/staff_auth_service.dart';
 import '../../../models/artikel_model.dart';
