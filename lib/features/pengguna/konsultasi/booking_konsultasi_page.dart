@@ -298,7 +298,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
     return Container(
       padding: const EdgeInsets.all(14.0),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A2228) : const Color(0xFFF8FAFC),
+        color: isDark ? const Color(0xFF1A2228) : Colors.white,
         borderRadius: BorderRadius.circular(14.0),
         border: Border.all(
           color: isDark ? const Color(0xFF2C363D) : _kBorderLight,
@@ -412,7 +412,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
           Container(
             padding: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1A2228) : const Color(0xFFF8FAFC),
+              color: isDark ? const Color(0xFF1A2228) : Colors.white,
               borderRadius: BorderRadius.circular(12.0),
               border: Border.all(
                 color: isDark ? const Color(0xFF2C363D) : _kBorderLight,
@@ -700,7 +700,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
                         ? _kPrimaryBlue
                         : (isDark
                               ? const Color(0xFF1A2228)
-                              : const Color(0xFFF8FAFC)),
+                              : Colors.white),
                     borderRadius: BorderRadius.circular(12.0),
                     border: Border.all(
                       color: isSelected
@@ -941,7 +941,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
                 decoration: BoxDecoration(
                   color: isDark
                       ? const Color(0xFF1A2228)
-                      : const Color(0xFFF8FAFC),
+                      : Colors.white,
                   borderRadius: BorderRadius.circular(12.0),
                   border: Border.all(
                     color: isDark ? const Color(0xFF2C363D) : _kBorderLight,
@@ -1008,7 +1008,7 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
               decoration: BoxDecoration(
                 color: isDark
                     ? const Color(0xFF1A2228)
-                    : const Color(0xFFF8FAFC),
+                    : Colors.white,
                 borderRadius: BorderRadius.circular(12.0),
                 border: Border.all(
                   color: isDark ? const Color(0xFF2C363D) : _kBorderLight,
