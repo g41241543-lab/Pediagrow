@@ -21,9 +21,9 @@ import '../../../../shared/widgets/pedia_confirm_dialog.dart';
 
 import '../../../pengguna/mpasi/detail_resep_page.dart';
 
-import '../../../pmik_admin/beranda/beranda_pmik_page.dart';
+import '../../../pmik_admin/pmik_admin_shell.dart';
 
-import '../beranda_superadmin_page.dart';
+import '../../superadmin_shell.dart';
 
 
 import '../../../../core/services/staff_auth_service.dart';
@@ -95,6 +95,8 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
   List<ResepMpasiModel> _recipes = [];
 
   bool _isLoading = true;
+
+  bool _isDeleting = false;
 
   String? _errorMessage;
 
@@ -178,13 +180,13 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
 
 
 
-  Future<void> _loadRecipes() async {
+  Future<void> _loadRecipes({bool showLoading = true}) async {
 
     if (!mounted) return;
 
     setState(() {
 
-      _isLoading = true;
+      if (showLoading) _isLoading = true;
 
       _errorMessage = null;
 
@@ -297,52 +299,46 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
 
 
   Future<void> _confirmDeleteResep(ResepMpasiModel resep) async {
-    final confirmed = await PediaConfirmDialog.show(
-      context,
-      title: 'Hapus Resep MPASI',
-      message: 'Apakah Anda yakin ingin menghapus resep "${resep.judul}"?',
-      cancelText: 'Batal',
-      confirmText: 'Hapus',
-    );
-
-
-
-    if (confirmed != true || !mounted) return;
-
-
+    if (_isDeleting) return;
+    _isDeleting = true;
 
     try {
+      final confirmed = await PediaConfirmDialog.show(
+        context,
+        title: 'Hapus Resep MPASI',
+        message: 'Apakah Anda yakin ingin menghapus resep "${resep.judul}"?',
+        cancelText: 'Batal',
+        confirmText: 'Hapus',
+      );
+
+      if (confirmed != true || !mounted) return;
 
       final targetId = resep.id;
 
       if (targetId != null && targetId.isNotEmpty) {
-
         await _service.deleteResep(targetId, judul: resep.judul);
-
-      } else {
-
-        setState(() {
-
-          _recipes.removeWhere((r) => r.judul == resep.judul);
-
-        });
-
       }
-
-
-
-      await _loadRecipes();
-
-    } catch (e) {
 
       if (mounted) {
-
-        PediaBanner.showError(context, message: 'Gagal menghapus resep: $e');
-
+        setState(() {
+          _recipes.removeWhere(
+            (r) =>
+                (targetId != null && targetId.isNotEmpty && r.id == targetId) ||
+                r.judul == resep.judul,
+          );
+        });
       }
 
+      await _loadRecipes(showLoading: false);
+    } catch (e) {
+      if (mounted) {
+        PediaBanner.showError(context, message: 'Gagal menghapus resep: $e');
+      }
+    } finally {
+      if (mounted) {
+        _isDeleting = false;
+      }
     }
-
   }
 
 
@@ -371,9 +367,9 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
 
               : isPmik
 
-                  ? const BerandaPmikPage()
+                  ? const PmikAdminShell(initialIndex: 0)
 
-                  : const BerandaSuperadminPage(),
+                  : const SuperadminShell(initialIndex: 0),
 
         ),
 
@@ -407,9 +403,13 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
 
         backgroundColor: _scaffoldBg,
 
+        resizeToAvoidBottomInset: false,
+
         bottomNavigationBar: _buildBottomNavigationBar(),
 
         body: SafeArea(
+
+          bottom: false,
 
           child: Column(
 
@@ -724,187 +724,113 @@ class _DaftarResepMpasiAdminPageState extends State<DaftarResepMpasiAdminPage> {
 
 
   Widget _buildBody() {
-
     if (_isLoading) {
-
       return const Center(
-
         child: CircularProgressIndicator(
-
           valueColor: AlwaysStoppedAnimation<Color>(_colorPrimaryBlue),
-
         ),
-
       );
-
     }
-
-
 
     if (_errorMessage != null) {
-
       return Center(
-
         child: Padding(
-
           padding: const EdgeInsets.all(24.0),
-
           child: Column(
-
             mainAxisAlignment: MainAxisAlignment.center,
-
             children: [
-
               const Icon(
-
                 Icons.error_outline_rounded,
-
                 size: 48.0,
-
                 color: Colors.red,
-
               ),
-
               const SizedBox(height: 12.0),
-
               Text(
-
                 _errorMessage!,
-
                 textAlign: TextAlign.center,
-
                 style: GoogleFonts.lato(color: _textBlack, fontSize: 14.0),
-
               ),
-
               const SizedBox(height: 16.0),
-
               ElevatedButton(
-
                 onPressed: _loadRecipes,
-
                 style: ElevatedButton.styleFrom(
-
                   backgroundColor: _colorPrimaryBlue,
-
                 ),
-
                 child: const Text(
-
                   'Coba Lagi',
-
                   style: TextStyle(color: Colors.white),
-
                 ),
-
               ),
-
             ],
-
           ),
-
         ),
-
       );
-
     }
-
-
 
     if (_recipes.isEmpty) {
-
-      return Center(
-
-        child: Column(
-
-          mainAxisAlignment: MainAxisAlignment.center,
-
-          children: [
-
-            Icon(
-
-              Icons.receipt_long_outlined,
-
-              size: 56.0,
-
-              color: _borderColor,
-
+      return CustomScrollView(
+        physics: const ClampingScrollPhysics(),
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Column(
+              children: [
+                const Spacer(flex: 2),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.receipt_long_outlined,
+                        size: 56.0,
+                        color: _borderColor,
+                      ),
+                      const SizedBox(height: 12.0),
+                      Text(
+                        'Belum ada resep MPASI',
+                        style: GoogleFonts.lato(
+                          fontSize: 15.0,
+                          fontWeight: FontWeight.bold,
+                          color: _textGrey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(flex: 3),
+                const IllustrationForestFooter(fit: BoxFit.fitWidth),
+              ],
             ),
-
-            const SizedBox(height: 12.0),
-
-            Text(
-
-              'Belum ada resep MPASI',
-
-              style: GoogleFonts.lato(
-
-                fontSize: 15.0,
-
-                fontWeight: FontWeight.bold,
-
-                color: _textGrey,
-
-              ),
-
-            ),
-
-          ],
-
-        ),
-
+          ),
+        ],
       );
-
     }
 
-
-
-    return SingleChildScrollView(
-
-      child: IntrinsicHeight(
-
-        child: Column(
-
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-
-          children: [
-
-            const SizedBox(height: 4.0),
-
-            for (final resep in _recipes)
-
-              Padding(
-
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-
-                child: _buildRecipeCard(resep),
-
-              ),
-
-
-
-            // Spacer fleksibel agar ilustrasi menempel di dasar bila item sedikit
-
-            const Spacer(),
-
-
-
-            const SizedBox(height: 16.0),
-
-
-
-            // Ilustrasi footer scrollable (sama seperti daftar_pengguna_page)
-
-            const IllustrationForestFooter(fit: BoxFit.fitWidth),
-
-          ],
-
+    return CustomScrollView(
+      physics: const ClampingScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16.0, 4.0, 16.0, 0),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => _buildRecipeCard(_recipes[index]),
+              childCount: _recipes.length,
+            ),
+          ),
         ),
-
-      ),
-
+        const SliverFillRemaining(
+          hasScrollBody: false,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              IllustrationForestFooter(fit: BoxFit.fitWidth),
+            ],
+          ),
+        ),
+      ],
     );
-
   }
 
 
