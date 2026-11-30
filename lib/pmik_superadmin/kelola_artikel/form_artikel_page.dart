@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/services/artikel_service.dart';
-import '../../../core/services/local_push_service.dart';
+import '../../../core/services/firebase_storage_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/staff_auth_service.dart';
 import '../../../models/artikel_model.dart';
@@ -435,15 +435,6 @@ Referensi: Kemenkes RI, 2022''';
 
         // Eksekusi update melalui ArtikelService terpusat
         await _artikelService.updateArtikel(updatedArtikel);
-
-        final staff = StaffAuthService().currentStaff;
-        final role =
-            staff?.isSuperAdmin == true ? PushRole.superadmin : PushRole.pmik;
-        LocalPushService().show(
-          title: 'Berhasil Mengubah Artikel',
-          body: 'Artikel "$judul" berhasil diperbarui.',
-          targetRole: role,
-        );
       } else {
         // ==========================================
         // KONDISI 2: MODE TAMBAH ARTIKEL BARU
@@ -463,15 +454,6 @@ Referensi: Kemenkes RI, 2022''';
 
         // Eksekusi create melalui ArtikelService terpusat
         await _artikelService.tambahArtikel(newArtikel);
-
-        final staff = StaffAuthService().currentStaff;
-        final role =
-            staff?.isSuperAdmin == true ? PushRole.superadmin : PushRole.pmik;
-        LocalPushService().show(
-          title: 'Berhasil Menambahkan Artikel',
-          body: 'Artikel "$judul" berhasil ditambahkan ke dalam sistem.',
-          targetRole: role,
-        );
       }
 
       if (!mounted) return;

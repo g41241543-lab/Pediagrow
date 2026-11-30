@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -46,8 +46,12 @@ class ResepMpasiService {
     return col;
   }
 
+  bool _skipDefaultFallbackForTest = false;
+
   /// Testing helper untuk menyetel data resep tanpa Firebase
   void setRecipesForTesting(List<ResepMpasiModel> recipes) {
+    _skipDefaultFallbackForTest = recipes.isEmpty;
+    _ready = null;
     _recipesNotifier.value = List.of(recipes);
   }
 
@@ -80,7 +84,7 @@ class ResepMpasiService {
       try {
         final col = _col;
         if (col == null) {
-          if (_recipesNotifier.value.isEmpty) {
+          if (_recipesNotifier.value.isEmpty && !_skipDefaultFallbackForTest) {
             _recipesNotifier.value =
                 List.of(ResepMpasiModel.defaultKemenkesRecipes);
           }
@@ -275,7 +279,12 @@ class ResepMpasiService {
   /// Hapus resep (PMIK/Superadmin/Dokter berizin). Mengembalikan 1 jika berhasil.
   Future<int> deleteResep(String id, {String judul = 'Resep MPASI'}) async {
     _checkWritePermission();
-    await _colNonNull.doc(id).delete();
+    final col = _col;
+    if (col != null) {
+      await col.doc(id).delete();
+    }
+    _recipesNotifier.value =
+        _recipesNotifier.value.where((r) => r.id != id).toList();
     await SuperadminNotificationService().notifyResepHapus(judul);
     return 1;
   }

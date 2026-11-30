@@ -97,6 +97,7 @@ class _BerandaSuperadminPageState extends State<BerandaSuperadminPage> {
   }
 
   void _navigateTo(Widget page) {
+    if (ModalRoute.of(context)?.isCurrent != true) return;
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
