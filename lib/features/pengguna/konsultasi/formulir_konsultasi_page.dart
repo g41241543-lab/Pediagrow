@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/services/chat_message_service.dart';
 import '../../../core/services/booking_service.dart';
 import '../../../core/services/child_service.dart';
-import '../../../core/services/storage_service.dart';
 import '../../../core/services/konsultasi_service.dart';
 import '../../../core/services/user_service.dart';
 import '../../../models/booking_consultation_model.dart';
@@ -12,7 +11,7 @@ import '../../../models/child_model.dart';
 import '../../../models/consultation_model.dart';
 import '../../../models/doctor_model.dart';
 import 'chat_konsultasi_page.dart';
-import '../../../shared/widgets/child_avatar.dart';
+import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/pedia_banner.dart';
 
 /// Halaman "Formulir Konsultasi" PediaGrow.
@@ -620,37 +619,17 @@ class _FormulirKonsultasiPageState extends State<FormulirKonsultasiPage> {
   }
 
   Widget _buildChildAvatar() {
-    const double size = 48;
+    final targetChild = _activeChild ?? widget.child;
     final isGirl = _effectiveGender.toLowerCase().contains('perempuan');
-
-    // Background: jika cewe berwarna pink, jika cowo berwarna biru
-    final bgColor = isGirl ? const Color(0xFFFFD1DC) : const Color(0xFFCCE4FF);
-    final borderColor = isGirl
-        ? const Color(0xFFF687B3)
-        : const Color(0xFF63B3ED);
-
-    final photoUrl = _activeChild?.photoUrl ?? widget.child?.photoUrl;
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: bgColor,
-        shape: BoxShape.circle,
-        border: Border.all(color: borderColor, width: 1.8),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: StorageService.buildImageWidget(
-        photoUrl,
-        fit: BoxFit.cover,
-        placeholder: _buildDefaultBabyIcon(),
-        errorWidget: _buildDefaultBabyIcon(),
-      ),
+    return ChildLiveAvatar(
+      child: targetChild,
+      childId: targetChild?.id,
+      childName: targetChild?.name,
+      photoUrl: targetChild?.photoUrl,
+      gender: _effectiveGender,
+      isGirl: isGirl,
+      size: 48,
     );
-  }
-
-  Widget _buildDefaultBabyIcon() {
-    return ChildAvatar(gender: _effectiveGender, size: 44);
   }
 
   // ===========================================================================

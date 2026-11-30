@@ -1,10 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/services/child_service.dart';
 import '../../../models/child_model.dart';
 import 'menunggu_persetujuan_page.dart';
-import '../../../shared/widgets/child_avatar.dart';
+import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/pedia_banner.dart';
 
 /// Helper function global untuk menghitung umur anak secara presisi kalender
@@ -449,8 +449,8 @@ class _PilihAnakPageState extends State<PilihAnakPage>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Avatar Bulat (Pink untuk Perempuan, Biru Langit untuk Laki-Laki)
-                _buildBabyAvatar(isGirl),
+                // Avatar Bulat (Foto Profil / Fallback Pink untuk Perempuan, Biru Langit untuk Laki-Laki)
+                _buildBabyAvatar(child, isGirl),
 
                 const SizedBox(width: 14),
 
@@ -511,9 +511,14 @@ class _PilihAnakPageState extends State<PilihAnakPage>
     );
   }
 
-  /// Avatar lingkaran bergambar wajah ceria anak
-  Widget _buildBabyAvatar(bool isGirl) {
-    return ChildAvatar(
+  /// Avatar lingkaran foto profil anak (live terhubung ke profil anak)
+  Widget _buildBabyAvatar(ChildModel child, bool isGirl) {
+    return ChildLiveAvatar(
+      child: child,
+      childId: child.id,
+      childName: child.name,
+      photoUrl: child.photoUrl,
+      gender: child.gender,
       isGirl: isGirl,
       size: 52,
     );

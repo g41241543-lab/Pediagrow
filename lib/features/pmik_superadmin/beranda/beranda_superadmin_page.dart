@@ -514,12 +514,12 @@ class _BerandaSuperadminPageState extends State<BerandaSuperadminPage> {
                     ),
                   ),
 
-                  // Ilustrasi dokter (kanan)
+                  // Ilustrasi PMIK (kanan)
                   SizedBox(
                     width: 86,
                     height: 115,
                     child: Image.asset(
-                      'assets/images/dokter_superadmin_card.png',
+                      'assets/images/pmik_admin_card.png',
                       fit: BoxFit.contain,
                       alignment: Alignment.bottomCenter,
                       errorBuilder: (context, error, stackTrace) => const Icon(

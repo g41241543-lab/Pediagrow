@@ -7,7 +7,7 @@ import '../../../core/services/jadwal_dokter_service.dart';
 import '../../../shared/widgets/pedia_banner.dart';
 import '../../../models/child_model.dart';
 import '../../../models/doctor_model.dart';
-import '../../../shared/widgets/child_avatar.dart';
+import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
 import '../profil_anak/tambah_anak_page.dart';
 import 'pembayaran_konsultasi_page.dart';
@@ -474,8 +474,12 @@ class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
                     ),
                     child: Row(
                       children: [
-                        ChildAvatar(
+                        ChildLiveAvatar(
                           child: c,
+                          childId: c.id,
+                          childName: c.name,
+                          photoUrl: c.photoUrl,
+                          gender: c.gender,
                           size: 38.0,
                         ),
                         const SizedBox(width: 10.0),

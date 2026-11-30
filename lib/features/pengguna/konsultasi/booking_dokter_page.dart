@@ -6,12 +6,11 @@ import '../../../core/services/child_service.dart';
 import '../../../core/services/doctor_service.dart';
 import '../../../core/services/jadwal_dokter_service.dart';
 import '../../../core/services/local_push_service.dart';
-import '../../../core/services/storage_service.dart';
 import '../../../models/child_model.dart';
 import '../../../models/doctor_model.dart';
 import 'pembayaran_konsultasi_page.dart';
 import 'pilih_anak_page.dart';
-import '../../../shared/widgets/child_avatar.dart';
+import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
 
 /// Halaman formulir booking dokter anak oleh pengguna.
@@ -1015,28 +1014,14 @@ class _BookingDokterPageState extends State<BookingDokterPage> {
     required bool isFemale,
     required double size,
   }) {
-    // Avatar bawaan memakai widget bersama ChildAvatar.
-    final fallback = ChildAvatar(isGirl: isFemale, size: size);
-
-    if (photoUrl != null && photoUrl.isNotEmpty) {
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isFemale ? const Color(0xFFFFEEF0) : const Color(0xFFEBF5FF),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: StorageService.buildImageWidget(
-          photoUrl,
-          fit: BoxFit.cover,
-          width: size,
-          height: size,
-          errorWidget: fallback,
-        ),
-      );
-    }
-
-    return fallback;
+    return ChildLiveAvatar(
+      child: _child,
+      childId: _child.id,
+      childName: _child.name,
+      photoUrl: photoUrl ?? _child.photoUrl,
+      gender: _child.gender,
+      isGirl: isFemale,
+      size: size,
+    );
   }
 }

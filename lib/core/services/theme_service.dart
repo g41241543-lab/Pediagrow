@@ -90,14 +90,14 @@ class ThemeService {
           onSurface: const Color(0xFF0B1014),
         ),
         dividerColor: const Color(0xFFE9EDEF),
-        // Transisi halaman solid — tidak ada fade tembus ke halaman lama
+        // Transisi halaman profesional: kurva halus, parallax kedalaman, dan bayangan tepi
         pageTransitionsTheme: const PageTransitionsTheme(
           builders: <TargetPlatform, PageTransitionsBuilder>{
-            TargetPlatform.android: _SolidSlidePageTransitionsBuilder(),
-            TargetPlatform.iOS: _SolidSlidePageTransitionsBuilder(),
-            TargetPlatform.windows: _SolidSlidePageTransitionsBuilder(),
-            TargetPlatform.linux: _SolidSlidePageTransitionsBuilder(),
-            TargetPlatform.macOS: _SolidSlidePageTransitionsBuilder(),
+            TargetPlatform.android: _ProfessionalSlidePageTransitionsBuilder(),
+            TargetPlatform.iOS: _ProfessionalSlidePageTransitionsBuilder(),
+            TargetPlatform.windows: _ProfessionalSlidePageTransitionsBuilder(),
+            TargetPlatform.linux: _ProfessionalSlidePageTransitionsBuilder(),
+            TargetPlatform.macOS: _ProfessionalSlidePageTransitionsBuilder(),
           },
         ),
       );
@@ -158,14 +158,14 @@ class ThemeService {
           backgroundColor: Color(0xFF11171B),
           indicatorColor: Color(0xFF2C363D),
         ),
-        // Transisi halaman solid — tidak ada fade tembus ke halaman lama
+        // Transisi halaman profesional: kurva halus, parallax kedalaman, dan bayangan tepi
         pageTransitionsTheme: const PageTransitionsTheme(
           builders: <TargetPlatform, PageTransitionsBuilder>{
-            TargetPlatform.android: _SolidSlidePageTransitionsBuilder(),
-            TargetPlatform.iOS: _SolidSlidePageTransitionsBuilder(),
-            TargetPlatform.windows: _SolidSlidePageTransitionsBuilder(),
-            TargetPlatform.linux: _SolidSlidePageTransitionsBuilder(),
-            TargetPlatform.macOS: _SolidSlidePageTransitionsBuilder(),
+            TargetPlatform.android: _ProfessionalSlidePageTransitionsBuilder(),
+            TargetPlatform.iOS: _ProfessionalSlidePageTransitionsBuilder(),
+            TargetPlatform.windows: _ProfessionalSlidePageTransitionsBuilder(),
+            TargetPlatform.linux: _ProfessionalSlidePageTransitionsBuilder(),
+            TargetPlatform.macOS: _ProfessionalSlidePageTransitionsBuilder(),
           },
         ),
       );
@@ -232,15 +232,18 @@ class ThemeService {
   }
 }
 // ---------------------------------------------------------------------------
-// TRANSISI HALAMAN SOLID (tanpa fade tembus)
+// TRANSISI HALAMAN PROFESIONAL KELAS DUNIA (Smooth Parallax + Soft Elevation)
 // ---------------------------------------------------------------------------
 //
 // Dipakai oleh [pageTransitionsTheme] di [ThemeService.lightTheme] dan
-// [ThemeService.darkTheme] agar semua [MaterialPageRoute] menggunakan slide
-// horizontal solid — halaman baru langsung menutupi halaman lama tanpa
-// efek cross-fade yang membuat dua halaman terlihat menumpuk.
-class _SolidSlidePageTransitionsBuilder extends PageTransitionsBuilder {
-  const _SolidSlidePageTransitionsBuilder();
+// [ThemeService.darkTheme] agar semua [MaterialPageRoute] di seluruh aplikasi
+// memiliki transisi yang sangat halus, anggun, dan berkelas layaknya aplikasi profesional:
+// 1. Kurva Emphasized Decelerate (Curves.easeOutCubic) yang natural dan responsif.
+// 2. Halaman baru meluncur masuk dari kanan secara 100% solid/opaque (tanpa ghosting).
+// 3. Efek parallax halus (-22%) pada halaman latar di bawahnya memberi kedalaman nyata.
+// 4. Bayangan elevasi lembut di tepi kiri halaman masuk mempertegas pemisahan visual.
+class _ProfessionalSlidePageTransitionsBuilder extends PageTransitionsBuilder {
+  const _ProfessionalSlidePageTransitionsBuilder();
 
   @override
   Widget buildTransitions<T>(
@@ -250,19 +253,52 @@ class _SolidSlidePageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    // Slide dari kanan → kiri saat masuk (push), kembali saat pop.
-    // Tidak ada opacity — halaman baru selalu solid/opaque.
-    final curvedAnim = CurvedAnimation(
+    // 1. Kurva animasi masuk & keluar yang halus
+    final primaryCurve = CurvedAnimation(
       parent: animation,
-      curve: Curves.easeOut,
-      reverseCurve: Curves.easeIn,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
     );
+
+    // 2. Slide masuk dari kanan (1.0 -> 0.0)
+    final primarySlide = Tween<Offset>(
+      begin: const Offset(1.0, 0.0),
+      end: Offset.zero,
+    ).animate(primaryCurve);
+
+    // 3. Efek parallax halaman lama di bawahnya (0.0 -> -0.22)
+    final secondaryCurve = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+
+    final secondarySlide = Tween<Offset>(
+      begin: Offset.zero,
+      end: const Offset(-0.22, 0.0),
+    ).animate(secondaryCurve);
+
+    // 4. Halaman baru dengan bayangan elevasi tepi kiri
+    final incomingPage = SlideTransition(
+      position: primarySlide,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 18.0,
+              offset: const Offset(-4, 0),
+            ),
+          ],
+        ),
+        child: child,
+      ),
+    );
+
+    // 5. Gabungan dengan pergeseran parallax halaman lama
     return SlideTransition(
-      position: Tween<Offset>(
-        begin: const Offset(1.0, 0.0),
-        end: Offset.zero,
-      ).animate(curvedAnim),
-      child: child,
+      position: secondarySlide,
+      child: incomingPage,
     );
   }
 }

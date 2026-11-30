@@ -46,10 +46,13 @@ import '../../../shared/widgets/pedia_banner.dart';
 class MenuProfilPage extends StatefulWidget {
   final bool showSuccessBanner;
   final String? successMessage;
+  final bool inShell;
+
   const MenuProfilPage({
     super.key,
     this.showSuccessBanner = false,
     this.successMessage,
+    this.inShell = false,
   });
 
   @override
@@ -338,7 +341,7 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
         ),
       ),
       // Navigation Bar tetap di posisi Scaffold
-      bottomNavigationBar: _buildFixedNavBar(),
+      bottomNavigationBar: widget.inShell ? null : _buildFixedNavBar(),
     );
   }
 

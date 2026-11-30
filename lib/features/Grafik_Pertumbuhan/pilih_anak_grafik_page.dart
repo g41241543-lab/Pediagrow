@@ -1,11 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/services/child_service.dart';
-import '../../core/services/storage_service.dart';
 import '../../models/child_model.dart';
 import 'pertumbuhan_grafik_page.dart';
-import '../../shared/widgets/child_avatar.dart';
+import '../../shared/widgets/child_live_avatar.dart';
 import '../../shared/widgets/pedia_banner.dart';
 
 /// Helper function global untuk menghitung umur anak secara presisi kalender
@@ -389,8 +388,8 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Avatar Bulat (Pink untuk Perempuan, Biru Langit untuk Laki-Laki)
-                _buildBabyAvatar(isGirl, child.photoUrl),
+                // Avatar Bulat (Foto Profil / Fallback Pink untuk Perempuan, Biru Langit untuk Laki-Laki)
+                _buildBabyAvatar(child, isGirl),
 
                 const SizedBox(width: 14),
 
@@ -442,37 +441,15 @@ class _PilihAnakGrafikPageState extends State<PilihAnakGrafikPage>
     );
   }
 
-  Widget _buildBabyAvatar(bool isGirl, String? photoUrl) {
-    final iconColor = isGirl
-        ? const Color(0xFFE83D84)
-        : const Color(0xFF2B7AE8);
-
-    // Avatar bawaan (tanpa foto) memakai widget bersama ChildAvatar.
-    final fallback = ChildAvatar(isGirl: isGirl, size: 46);
-
-    if (photoUrl == null || photoUrl.isEmpty) {
-      return fallback;
-    }
-
-    return Container(
-      width: 46,
-      height: 46,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: iconColor.withValues(alpha: 0.25),
-          width: 1.5,
-        ),
-      ),
-      child: ClipOval(
-        child: StorageService.buildImageWidget(
-          photoUrl,
-          fit: BoxFit.cover,
-          width: 46,
-          height: 46,
-          errorWidget: fallback,
-        ),
-      ),
+  Widget _buildBabyAvatar(ChildModel child, bool isGirl) {
+    return ChildLiveAvatar(
+      child: child,
+      childId: child.id,
+      childName: child.name,
+      photoUrl: child.photoUrl,
+      gender: child.gender,
+      isGirl: isGirl,
+      size: 46,
     );
   }
 }

@@ -269,6 +269,7 @@ class _ProfilIbuPageState extends State<ProfilIbuPage> {
     );
 
     if (picked != null) {
+      if (!mounted) return;
       final day = picked.day.toString().padLeft(2, '0');
       final month = picked.month.toString().padLeft(2, '0');
       final year = picked.year.toString();

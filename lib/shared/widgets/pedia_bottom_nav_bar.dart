@@ -13,23 +13,9 @@ import '../../models/staff_account_model.dart';
 
 
 
-import '../../features/pengguna/beranda/beranda_page.dart';
-
-import '../../features/pengguna/konsultasi/daftar_dokter_page.dart';
-
-import '../../features/pengguna/profil/menu_profil_page.dart';
-
-import '../../features/pengguna/riwayat_konsultasi/daftar_riwayat_page.dart';
-
-import '../../features/pmik_admin/beranda/beranda_pmik_page.dart';
-
-import '../../features/pmik_admin/konsultasi/konsultasi_pmik_admin_page.dart';
-
-import '../../features/pmik_admin/profil_pmik_page.dart';
-
+import '../../features/pengguna/pengguna_shell.dart';
+import '../../features/pmik_admin/pmik_admin_shell.dart';
 import '../../features/pmik_superadmin/superadmin_shell.dart';
-
-import '../../features/pmik_superadmin/riwayat_konsultasi/daftar_riwayat_konsultasi_admin_page.dart';
 
 
 
@@ -108,41 +94,8 @@ class PediaBottomNavBar extends StatelessWidget {
         removeUntil = true;
 
       } else if (staff.role == StaffRole.admin) {
-
-        switch (index) {
-
-          case 0:
-
-            targetPage = const BerandaPmikPage();
-
-            removeUntil = true;
-
-            break;
-
-          case 1:
-
-            targetPage = const KonsultasiPmikAdminPage();
-
-            break;
-
-          case 2:
-
-            targetPage = const DaftarRiwayatKonsultasiAdminPage();
-
-            break;
-
-          case 3:
-
-            targetPage = const ProfilPmikPage();
-
-            break;
-
-          default:
-
-            return;
-
-        }
-
+        targetPage = PmikAdminShell(initialIndex: index);
+        removeUntil = true;
       } else if (staff.role == StaffRole.superadmin) {
 
         // Superadmin: semua tab diarahkan kembali ke SuperadminShell dengan
@@ -154,79 +107,12 @@ class PediaBottomNavBar extends StatelessWidget {
         removeUntil = true;
 
       } else {
-
-        switch (index) {
-
-          case 0:
-
-            targetPage = const BerandaPage();
-
-            removeUntil = true;
-
-            break;
-
-          case 1:
-
-            targetPage = const DaftarDokterPage();
-
-            break;
-
-          case 2:
-
-            targetPage = const DaftarRiwayatPage();
-
-            break;
-
-          case 3:
-
-            targetPage = const MenuProfilPage();
-
-            break;
-
-          default:
-
-            return;
-
-        }
-
+        targetPage = PenggunaShell(initialIndex: index);
+        removeUntil = true;
       }
-
     } else {
-
-      switch (index) {
-
-        case 0:
-
-          targetPage = const BerandaPage();
-
-          removeUntil = true;
-
-          break;
-
-        case 1:
-
-          targetPage = const DaftarDokterPage();
-
-          break;
-
-        case 2:
-
-          targetPage = const DaftarRiwayatPage();
-
-          break;
-
-        case 3:
-
-          targetPage = const MenuProfilPage();
-
-          break;
-
-        default:
-
-          return;
-
-      }
-
+      targetPage = PenggunaShell(initialIndex: index);
+      removeUntil = true;
     }
 
 

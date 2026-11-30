@@ -42,12 +42,14 @@ class BerandaPage extends StatefulWidget {
   final bool showAddSuccessSnackbar;
   final String? addSuccessMessage;
   final bool showLengkapiProfilBanner;
+  final bool inShell;
 
   const BerandaPage({
     super.key,
     this.showAddSuccessSnackbar = false,
     this.addSuccessMessage,
     this.showLengkapiProfilBanner = false,
+    this.inShell = false,
   });
 
   @override
@@ -212,7 +214,7 @@ class _BerandaPageState extends State<BerandaPage> {
         ],
       ),
       // Navigation Bar tetap di posisi Scaffold
-      bottomNavigationBar: _buildFixedNavBar(),
+      bottomNavigationBar: widget.inShell ? null : _buildFixedNavBar(),
     );
   }
 

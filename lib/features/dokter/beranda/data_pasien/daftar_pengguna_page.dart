@@ -12,7 +12,7 @@ import '../../../../models/child_model.dart';
 
 import '../../../../models/user_model.dart';
 
-import '../../../../shared/widgets/child_avatar.dart';
+import '../../../../shared/widgets/child_live_avatar.dart';
 
 import '../../../../shared/widgets/illustration_forest_footer.dart';
 
@@ -822,9 +822,13 @@ class _DaftarPenggunaPageState extends State<DaftarPenggunaPage> {
 
                 // Avatar Anak
 
-                ChildAvatar(
+                ChildLiveAvatar(
 
                   child: child,
+
+                  childId: child.id,
+
+                  childName: child.name,
 
                   photoUrl: child.photoUrl,
 

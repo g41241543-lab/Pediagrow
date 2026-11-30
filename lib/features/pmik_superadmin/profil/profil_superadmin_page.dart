@@ -258,6 +258,7 @@ class _ProfilSuperadminPageState extends State<ProfilSuperadminPage> {
         imageQuality: 85,
       );
       if (picked != null) {
+        if (!mounted) return;
         setState(() {
           _superadminAvatarPath = picked.path;
         });

@@ -590,7 +590,7 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
       );
 
       if (picked != null) {
-
+        if (!mounted) return;
         setState(() => _avatarPath = picked.path);
 
         final persistable =

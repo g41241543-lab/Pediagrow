@@ -2,12 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../../../core/services/storage_service.dart';
 import '../../../../models/child_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../Grafik_Pertumbuhan/pertumbuhan_grafik_page.dart';
 import 'detail_anak_page.dart';
-import '../../../../shared/widgets/child_avatar.dart';
+import '../../../../shared/widgets/child_live_avatar.dart';
 
 // =============================================================================
 // HELPER: Hitung umur anak secara akurat berdasarkan tanggal lahir
@@ -527,34 +526,14 @@ class _SheetContent extends StatelessWidget {
   }
 
   Widget _buildAvatar(ChildModel child, bool isBoy) {
-    final hasPhoto =
-        child.photoUrl != null && child.photoUrl!.trim().isNotEmpty;
-
-    if (hasPhoto) {
-      return Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: isBoy ? const Color(0xFFEBF5FF) : const Color(0xFFFFEEF0),
-          shape: BoxShape.circle,
-        ),
-        clipBehavior: Clip.hardEdge,
-        child: _buildAvatarImage(
-          child.photoUrl!,
-          ChildAvatar(gender: child.gender, size: 48),
-        ),
-      );
-    }
-
-    return ChildAvatar(gender: child.gender, size: 48);
-  }
-
-  Widget _buildAvatarImage(String imagePath, Widget fallback) {
-    return StorageService.buildImageWidget(
-      imagePath,
-      fit: BoxFit.cover,
-      placeholder: fallback,
-      errorWidget: fallback,
+    return ChildLiveAvatar(
+      child: child,
+      childId: child.id,
+      childName: child.name,
+      photoUrl: child.photoUrl,
+      gender: child.gender,
+      isGirl: !isBoy,
+      size: 48,
     );
   }
 

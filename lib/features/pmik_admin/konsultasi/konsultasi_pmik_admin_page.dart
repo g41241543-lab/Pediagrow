@@ -74,7 +74,12 @@ final List<_KonsultasiItem> _mockJadwal = [];
 /// Superadmin hanya bisa melihat data; tidak dapat masuk ruang chat
 /// sesuai ketentuan akses — hanya dokter dan pengguna terkait yang bisa.
 class KonsultasiPmikAdminPage extends StatefulWidget {
-  const KonsultasiPmikAdminPage({super.key});
+  /// Ketika [inShell] true, halaman berjalan di dalam [PmikAdminShell]:
+  /// - bottomNavigationBar tidak dirender (navbar milik shell).
+  /// - _onBottomNavTap tidak melakukan push/replace (shell yang mengelola tab).
+  final bool inShell;
+
+  const KonsultasiPmikAdminPage({super.key, this.inShell = false});
 
   @override
   State<KonsultasiPmikAdminPage> createState() =>
@@ -145,6 +150,7 @@ class _KonsultasiPmikAdminPageState extends State<KonsultasiPmikAdminPage>
 
   // ─── Navigation ────────────────────────────────────────────────────────────
   void _onBottomNavTap(int index) {
+    if (widget.inShell) return;
     if (index == _selectedNavIndex) return;
     Widget targetPage;
     switch (index) {
@@ -412,8 +418,12 @@ class _KonsultasiPmikAdminPageState extends State<KonsultasiPmikAdminPage>
   Widget build(BuildContext context) {
     return StreamBuilder<List<KonsultasiSessionModel>>(
       stream: KonsultasiService.instance.streamSemuaSesiAktif(),
+      initialData: KonsultasiService.instance.cachedSemuaSesiAktif,
       builder: (context, sessionSnap) {
         final activeSessions = sessionSnap.data ?? [];
+        final isInitialLoading =
+            sessionSnap.connectionState == ConnectionState.waiting &&
+                !sessionSnap.hasData;
         // PMIK menampilkan SEMUA sesi aktif tanpa filter per dokter:
         final firestoreBerlangsung = activeSessions
             .map((s) => _KonsultasiItem(
@@ -480,13 +490,18 @@ class _KonsultasiPmikAdminPageState extends State<KonsultasiPmikAdminPage>
             )).toList();
 
             // Deduplikasi gabungan tab Sedang Berlangsung agar tidak ada pasien ganda antara firestore session dan booking
-            final seenActive = <String>{};
+            final seenChildDoctor = <String>{};
+            final seenSessionIds = <String>{};
             final allBerlangsung = <_KonsultasiItem>[];
             for (final item in [...firestoreBerlangsung, ...userBookingsBerlangsung, ..._mockBerlangsung]) {
-              final key = item.sessionId ?? '${item.childName.toLowerCase()}|${item.doctorName.toLowerCase()}';
-              if (seenActive.add(key)) {
-                allBerlangsung.add(item);
+              final cdKey = '${item.childName.toLowerCase().trim()}|${item.doctorName.toLowerCase().trim()}';
+              final sId = item.sessionId?.trim() ?? '';
+              if (seenChildDoctor.contains(cdKey) || (sId.isNotEmpty && seenSessionIds.contains(sId))) {
+                continue;
               }
+              seenChildDoctor.add(cdKey);
+              if (sId.isNotEmpty) seenSessionIds.add(sId);
+              allBerlangsung.add(item);
             }
 
             final int berlangsungCount = allBerlangsung.length;
@@ -494,38 +509,42 @@ class _KonsultasiPmikAdminPageState extends State<KonsultasiPmikAdminPage>
 
             final isDark = Theme.of(context).brightness == Brightness.dark;
 
+            final scaffold = Scaffold(
+              backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
+              appBar: PreferredSize(
+                preferredSize: const Size.fromHeight(56.0),
+                child: _buildHeader(isDark),
+              ),
+              body: SafeArea(
+                top: false,
+                bottom: false,
+                child: Column(
+                  children: [
+                    _buildTabBar(berlangsungCount, jadwalCount, isDark),
+                    Expanded(
+                      child: TabBarView(
+                        controller: _tabController,
+                        children: [
+                          _buildBerlangsungTab(allBerlangsung, isDark, isLoading: isInitialLoading),
+                          _buildJadwalKonsultasiTab(scheduledUserBookings, validMockJadwal, isDark),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              bottomNavigationBar: widget.inShell ? null : const PediaBottomNavBar(selectedIndex: 1),
+            );
+
+            if (widget.inShell) return scaffold;
+
             return PopScope(
               canPop: false,
               onPopInvokedWithResult: (didPop, _) {
                 if (didPop) return;
                 _onBottomNavTap(0);
               },
-              child: Scaffold(
-                backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
-                appBar: PreferredSize(
-                  preferredSize: const Size.fromHeight(56.0),
-                  child: _buildHeader(isDark),
-                ),
-                body: SafeArea(
-                  top: false,
-                  bottom: false,
-                  child: Column(
-                    children: [
-                      _buildTabBar(berlangsungCount, jadwalCount, isDark),
-                      Expanded(
-                        child: TabBarView(
-                          controller: _tabController,
-                          children: [
-                            _buildBerlangsungTab(allBerlangsung, isDark),
-                            _buildJadwalKonsultasiTab(scheduledUserBookings, validMockJadwal, isDark),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                bottomNavigationBar: const PediaBottomNavBar(selectedIndex: 1),
-              ),
+              child: scaffold,
             );
           },
         );
@@ -641,7 +660,11 @@ class _KonsultasiPmikAdminPageState extends State<KonsultasiPmikAdminPage>
   }
 
   // ─── TAB 1: SEDANG BERLANGSUNG ────────────────────────────────────────────
-  Widget _buildBerlangsungTab(List<_KonsultasiItem> items, bool isDark) {
+  Widget _buildBerlangsungTab(
+    List<_KonsultasiItem> items,
+    bool isDark, {
+    bool isLoading = false,
+  }) {
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -657,15 +680,24 @@ class _KonsultasiPmikAdminPageState extends State<KonsultasiPmikAdminPage>
                     child: _buildActiveSessionBanner(isDark),
                   ),
                   const SizedBox(height: 12),
-                  ...items.map(
-                    (item) => Padding(
+                  if (items.isEmpty && isLoading)
+                    Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 6,
                       ),
-                      child: _buildBerlangsungCard(item, isDark),
+                      child: _buildBerlangsungSkeleton(isDark),
+                    )
+                  else
+                    ...items.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
+                        child: _buildBerlangsungCard(item, isDark),
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 20),
                   const Spacer(),
                   _buildFooterIllustration(),
@@ -675,6 +707,30 @@ class _KonsultasiPmikAdminPageState extends State<KonsultasiPmikAdminPage>
           ),
         );
       },
+    );
+  }
+
+  Widget _buildBerlangsungSkeleton(bool isDark) {
+    return Container(
+      width: double.infinity,
+      height: 90,
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1A2228) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF),
+        ),
+      ),
+      child: Center(
+        child: SizedBox(
+          width: 24,
+          height: 24,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: _colorPrimaryBlue,
+          ),
+        ),
+      ),
     );
   }
 

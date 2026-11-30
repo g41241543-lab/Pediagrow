@@ -9,12 +9,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// dan backend PHP yang tersambung ke database MySQL 'pediagrow'.
 class ApiService {
   /// Default IP WiFi laptop / PC untuk testing di HP Android fisik
-  static const String defaultDeviceIp = '192.168.110.107';
+  static const String defaultDeviceIp = '192.168.110.204';
 
   /// Mendapatkan Base URL yang sesuai dengan platform yang sedang menjalankan aplikasi.
   /// - Windows Desktop: http://127.0.0.1/pediagrow_api
   /// - Android Emulator: http://10.0.2.2/pediagrow_api
-  /// - Android Device Fisik: http://192.168.110.107/pediagrow_api
+  /// - Android Device Fisik: http://192.168.110.204/pediagrow_api
   /// - Web: http://localhost/pediagrow_api
   static String get baseUrl {
     if (kIsWeb) {

@@ -30,11 +30,35 @@ class SuperadminShell extends StatefulWidget {
 
 class _SuperadminShellState extends State<SuperadminShell> {
   late int _currentIndex;
+  bool _assetsPrecached = false;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_assetsPrecached) {
+      _assetsPrecached = true;
+      _precacheBerandaAssets();
+    }
+  }
+
+  void _precacheBerandaAssets() {
+    const assets = [
+      'assets/images/data_anak_logo.png',
+      'assets/images/resep_mpasi_logo.png',
+      'assets/images/artikel_kesehatan_logo.png',
+      'assets/images/permainan_logo.png',
+      'assets/images/rekapitulasi_logo.png',
+      'assets/images/pmik_admin_card.png',
+    ];
+    for (final asset in assets) {
+      precacheImage(AssetImage(asset), context);
+    }
   }
 
 

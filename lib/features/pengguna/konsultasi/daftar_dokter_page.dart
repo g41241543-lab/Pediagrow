@@ -4,13 +4,12 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/services/booking_service.dart';
 import '../../../core/services/child_service.dart';
 import '../../../core/services/doctor_service.dart';
-import '../../../core/services/storage_service.dart';
 import '../../../core/services/jadwal_dokter_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../models/booking_consultation_model.dart';
 import '../../../models/child_model.dart';
 import '../../../models/doctor_model.dart';
-import '../../../shared/widgets/child_avatar.dart';
+import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
 import '../../../shared/widgets/illustration_forest_footer.dart';
 import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
@@ -30,8 +29,13 @@ import 'status_booking_page.dart';
 ///    dengan kartu yang memperjelas identitas anak (khususnya jika pengguna punya >1 anak).
 class DaftarDokterPage extends StatefulWidget {
   final int initialTabIndex;
+  final bool inShell;
 
-  const DaftarDokterPage({super.key, this.initialTabIndex = 0});
+  const DaftarDokterPage({
+    super.key,
+    this.initialTabIndex = 0,
+    this.inShell = false,
+  });
 
   @override
   State<DaftarDokterPage> createState() => _DaftarDokterPageState();
@@ -188,7 +192,7 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
           ),
         ),
       ),
-      bottomNavigationBar: const PediaBottomNavBar(selectedIndex: 1),
+      bottomNavigationBar: widget.inShell ? null : const PediaBottomNavBar(selectedIndex: 1),
     );
   }
 
@@ -1088,6 +1092,7 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
             child: Row(
               children: [
                 _buildChildAvatar(
+                  child: booking.child,
                   photoUrl: booking.child.photoUrl,
                   isFemale: isFemale,
                   size: 42,
@@ -1438,32 +1443,20 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
 
 
   Widget _buildChildAvatar({
+    ChildModel? child,
     required String? photoUrl,
     required bool isFemale,
     required double size,
   }) {
-    final fallback = ChildAvatar(isGirl: isFemale, size: size);
-
-    if (photoUrl != null && photoUrl.isNotEmpty) {
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isFemale ? const Color(0xFFFFEEF0) : const Color(0xFFEBF5FF),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: StorageService.buildImageWidget(
-          photoUrl,
-          fit: BoxFit.cover,
-          width: size,
-          height: size,
-          errorWidget: fallback,
-        ),
-      );
-    }
-
-    return fallback;
+    return ChildLiveAvatar(
+      child: child,
+      childId: child?.id,
+      childName: child?.name,
+      photoUrl: photoUrl ?? child?.photoUrl,
+      gender: child?.gender,
+      isGirl: isFemale,
+      size: size,
+    );
   }
 
   Widget _buildEmptyState() {

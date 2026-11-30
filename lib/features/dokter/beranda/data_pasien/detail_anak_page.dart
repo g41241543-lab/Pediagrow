@@ -1,11 +1,10 @@
-﻿
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../../../core/services/storage_service.dart';
 import '../../../../models/child_model.dart';
-import '../../../../shared/widgets/child_avatar.dart';
+import '../../../../shared/widgets/child_live_avatar.dart';
 import '../../../../models/user_model.dart';
 import 'pilih_anak_button_sheet.dart';
 import 'superadmin_grafik_page.dart';
@@ -161,23 +160,6 @@ class _DetailAnakPageState extends State<DetailAnakPage> {
         }
       } catch (_) {}
     }
-  }
-
-  /// Helper untuk merender foto avatar baik berupa URL Network, File Lokal,
-  /// maupun Asset Path, dengan widget fallback yang aman jika foto kosong/gagal muat.
-  Widget _buildAvatarImage({
-    required String? imagePath,
-    required double size,
-    required Widget fallback,
-  }) {
-    return StorageService.buildImageWidget(
-      imagePath,
-      width: size,
-      height: size,
-      fit: BoxFit.cover,
-      placeholder: fallback,
-      errorWidget: fallback,
-    );
   }
 
   /// Format tanggal lahir dalam bahasa Indonesia: "Selasa, 12 April 2026"
@@ -503,22 +485,13 @@ class _DetailAnakPageState extends State<DetailAnakPage> {
             // A. Header Profil Anak (Avatar Wajah + Nama & Usia)
             Row(
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: ChildAvatar.bgColorFor(gender: widget.child.gender),
-                    shape: BoxShape.circle,
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: _buildAvatarImage(
-                    imagePath: _childPhotoUrl,
-                    size: 48,
-                    fallback: ChildAvatar(
-                      gender: widget.child.gender,
-                      size: 48,
-                    ),
-                  ),
+                ChildLiveAvatar(
+                  child: _currentChild,
+                  childId: _currentChild.id,
+                  childName: _currentChild.name,
+                  photoUrl: _childPhotoUrl ?? _currentChild.photoUrl,
+                  gender: _currentChild.gender,
+                  size: 48,
                 ),
                 const SizedBox(width: 14),
                 Expanded(

@@ -17,7 +17,7 @@ import '../../../models/chat_message_model.dart';
 import '../../../models/child_model.dart';
 import '../../../models/doctor_model.dart';
 import '../../../models/user_model.dart';
-import '../../../shared/widgets/child_avatar.dart';
+import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/pesan_cepat_widget.dart';
 import 'buat_resume_medis_dokter_page.dart';
 
@@ -1179,16 +1179,14 @@ class _ChatKonsultasiDokterPageState extends State<ChatKonsultasiDokterPage>
                       ],
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child:
-                        widget.child?.photoUrl != null &&
-                            widget.child!.photoUrl!.isNotEmpty
-                        ? Image.network(
-                            widget.child!.photoUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                ChildAvatar(child: widget.child, size: 44),
-                          )
-                        : ChildAvatar(child: widget.child, size: 44),
+                    child: ChildLiveAvatar(
+                      child: widget.child,
+                      childId: widget.child?.id,
+                      childName: widget.child?.name,
+                      photoUrl: widget.child?.photoUrl,
+                      gender: widget.child?.gender,
+                      size: 44,
+                    ),
                   ),
                   Positioned(
                     right: 0,

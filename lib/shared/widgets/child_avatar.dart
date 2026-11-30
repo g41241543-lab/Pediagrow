@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/services/child_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../models/child_model.dart';
 
@@ -19,6 +20,8 @@ class ChildAvatar extends StatelessWidget {
   final String? gender;
   final bool? isGirl;
   final ChildModel? child;
+  final String? childId;
+  final String? childName;
   final String? photoUrl;
   final double size;
   final BoxShape shape;
@@ -32,6 +35,8 @@ class ChildAvatar extends StatelessWidget {
     this.gender,
     this.isGirl,
     this.child,
+    this.childId,
+    this.childName,
     this.photoUrl,
     this.size = 40.0,
     this.shape = BoxShape.circle,
@@ -127,7 +132,11 @@ class ChildAvatar extends StatelessWidget {
       ),
     );
 
-    final effectivePhotoUrl = (photoUrl ?? child?.photoUrl)?.trim();
+    String? effectivePhotoUrl = (photoUrl ?? child?.photoUrl)?.trim();
+    if (effectivePhotoUrl == null || effectivePhotoUrl.isEmpty) {
+      effectivePhotoUrl = _resolveFromChildService(childId, childName, child);
+    }
+
     if (effectivePhotoUrl != null && effectivePhotoUrl.isNotEmpty) {
       return Container(
         width: size,
@@ -153,5 +162,25 @@ class ChildAvatar extends StatelessWidget {
     }
 
     return defaultAvatar;
+  }
+
+  /// Helper untuk mencari foto profil anak dari ChildService secara cerdas
+  static String? _resolveFromChildService(String? cid, String? cname, ChildModel? c) {
+    try {
+      final targetId = (cid ?? c?.id)?.trim();
+      final targetName = (cname ?? c?.name)?.trim().toLowerCase();
+      final all = ChildService().children;
+      ChildModel? found;
+      if (targetId != null && targetId.isNotEmpty) {
+        found = all.where((item) => item.id == targetId).firstOrNull;
+      }
+      if (found == null && targetName != null && targetName.isNotEmpty) {
+        found = all.where((item) => item.name.trim().toLowerCase() == targetName).firstOrNull;
+      }
+      if (found?.photoUrl != null && found!.photoUrl!.trim().isNotEmpty) {
+        return found.photoUrl!.trim();
+      }
+    } catch (_) {}
+    return null;
   }
 }

@@ -156,7 +156,7 @@ class _DetailKonsultasiPageState extends State<DetailKonsultasiPage> {
         top: false,
         bottom: false,
         child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

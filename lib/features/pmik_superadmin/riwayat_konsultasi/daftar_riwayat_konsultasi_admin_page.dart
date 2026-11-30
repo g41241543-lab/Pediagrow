@@ -7,14 +7,8 @@ import '../../../models/staff_account_model.dart';
 import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
 import '../../dokter/dokter_shell.dart';
-import '../../dokter/konsultasi/konsultasi_dokter_page.dart';
-import '../../dokter/profil_dokter_page.dart';
-import '../../pmik_admin/beranda/beranda_pmik_page.dart';
-import '../../pmik_admin/konsultasi/konsultasi_pmik_admin_page.dart';
-import '../../pmik_admin/profil_pmik_page.dart';
-import '../beranda/beranda_superadmin_page.dart';
-import '../konsultasi/konsultasi_superadmin_page.dart';
-import '../profil/profil_superadmin_page.dart';
+import '../../pmik_admin/pmik_admin_shell.dart';
+import '../superadmin_shell.dart';
 import '../../pengguna/beranda/beranda_page.dart';
 import '../../pengguna/konsultasi/daftar_dokter_page.dart';
 import '../../pengguna/profil/menu_profil_page.dart';
@@ -132,10 +126,10 @@ class _DaftarRiwayatKonsultasiAdminPageState
           builder: (_) => isDokter
               ? const DokterShell(initialIndex: 0)
               : isPmik
-                  ? const BerandaPmikPage()
+                  ? const PmikAdminShell(initialIndex: 0)
                   : staff == null
                       ? const BerandaPage()
-                      : const BerandaSuperadminPage(),
+                      : const SuperadminShell(initialIndex: 0),
         ),
         (route) => false,
       );
@@ -143,7 +137,7 @@ class _DaftarRiwayatKonsultasiAdminPageState
   }
 
   void _onBottomNavTap(int index) {
-    // Ketika berjalan di dalam shell, navigasi tab dikelola oleh SuperadminShell.
+    // Ketika berjalan di dalam shell, navigasi tab dikelola oleh Shell (SuperadminShell, DokterShell, PmikAdminShell).
     if (widget.inShell) return;
     if (index == _selectedNavIndex) return;
 
@@ -157,30 +151,30 @@ class _DaftarRiwayatKonsultasiAdminPageState
         targetPage = isDokter
             ? const DokterShell(initialIndex: 0)
             : isPmik
-                ? const BerandaPmikPage()
+                ? const PmikAdminShell(initialIndex: 0)
                 : staff == null
                     ? const BerandaPage()
-                    : const BerandaSuperadminPage();
+                    : const SuperadminShell(initialIndex: 0);
         break;
       case 1:
         targetPage = isDokter
-            ? const KonsultasiDokterPage()
+            ? const DokterShell(initialIndex: 1)
             : isPmik
-                ? const KonsultasiPmikAdminPage()
+                ? const PmikAdminShell(initialIndex: 1)
                 : staff == null
                     ? const DaftarDokterPage()
-                    : const KonsultasiSuperadminPage();
+                    : const SuperadminShell(initialIndex: 1);
         break;
       case 2:
         return;
       case 3:
         targetPage = isDokter
-            ? const ProfilDokterPage()
+            ? const DokterShell(initialIndex: 3)
             : isPmik
-                ? const ProfilPmikPage()
+                ? const PmikAdminShell(initialIndex: 3)
                 : staff == null
                     ? const MenuProfilPage()
-                    : const ProfilSuperadminPage();
+                    : const SuperadminShell(initialIndex: 3);
         break;
       default:
         return;
@@ -296,6 +290,7 @@ class _DaftarRiwayatKonsultasiAdminPageState
         backgroundColor: _isDark ? const Color(0xFF0B1014) : Colors.white,
         body: StreamBuilder<List<RiwayatKonsultasiAdminItem>>(
           stream: _streamRiwayat,
+          initialData: RiwayatKonsultasiAdminService().cachedRiwayat,
           builder: (context, snapshot) {
             final isLoading =
                 snapshot.connectionState == ConnectionState.waiting &&

@@ -18,6 +18,11 @@ class KonsultasiService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   static const String _collection = 'konsultasi_sessions';
 
+  /// Cache sesi aktif terakhir di memori agar UI konsultasi langsung siap
+  /// seketika (0 ms) tanpa kedipan (pop-in/flicker) saat perpindahan tab.
+  List<KonsultasiSessionModel>? _cachedSemuaSesiAktif;
+  List<KonsultasiSessionModel>? get cachedSemuaSesiAktif => _cachedSemuaSesiAktif;
+
   // ─── PENGGUNA (User POV) ────────────────────────────────────────────────────
 
   /// Membuat sesi konsultasi baru dari pengguna.
@@ -140,13 +145,17 @@ class KonsultasiService {
         .orderBy('createdAt', descending: false)
         .snapshots()
         .map(
-          (snap) => snap.docs
-              .map(
-                (d) => KonsultasiSessionModel.fromDoc(
-                  d as DocumentSnapshot<Map<String, dynamic>>,
-                ),
-              )
-              .toList(),
+          (snap) {
+            final list = snap.docs
+                .map(
+                  (d) => KonsultasiSessionModel.fromDoc(
+                    d as DocumentSnapshot<Map<String, dynamic>>,
+                  ),
+                )
+                .toList();
+            _cachedSemuaSesiAktif = list;
+            return list;
+          },
         );
   }
 

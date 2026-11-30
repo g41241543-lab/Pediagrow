@@ -88,15 +88,32 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           themeMode: ThemeService().flutterThemeMode,
           theme: ThemeService.lightTheme,
           darkTheme: ThemeService.darkTheme,
-          scrollBehavior: const MaterialScrollBehavior().copyWith(
-            physics: const ClampingScrollPhysics(),
-            overscroll: false,
-          ),
+          scrollBehavior: const _AppScrollBehavior(),
           home: const SplashPage(
             animationDuration: Duration(milliseconds: 5000),
           ),
         );
       },
     );
+  }
+}
+
+/// Menjamin seluruh halaman aplikasi bebas dari efek ketarik (overscroll stretch Android 12+)
+/// dan efek membal/lentur (bouncing iOS), menerapkan clamping physics yang tegas secara konsisten.
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const ClampingScrollPhysics();
   }
 }

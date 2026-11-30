@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -33,7 +35,11 @@ import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
 /// 5. Hak Akses (Terkunci)
 /// 6. Permainan
 class BerandaPmikPage extends StatefulWidget {
-  const BerandaPmikPage({super.key});
+  /// Ketika [inShell] true, halaman berjalan di dalam [PmikAdminShell]:
+  /// - bottomNavigationBar tidak dirender (navbar milik shell).
+  final bool inShell;
+
+  const BerandaPmikPage({super.key, this.inShell = false});
 
   @override
   State<BerandaPmikPage> createState() => _BerandaPmikPageState();
@@ -137,7 +143,7 @@ class _BerandaPmikPageState extends State<BerandaPmikPage> {
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomNavigationBar(),
+      bottomNavigationBar: widget.inShell ? null : _buildBottomNavigationBar(),
     );
   }
 
@@ -884,6 +890,7 @@ class _BerandaPmikPageState extends State<BerandaPmikPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
                 'Artikel Terbaru',
@@ -892,121 +899,310 @@ class _BerandaPmikPageState extends State<BerandaPmikPage> {
                   fontWeight: FontWeight.bold,
                   color: isDark
                       ? ThemeService.darkTextPrimary
-                      : const Color(0xFF0F172A),
+                      : const Color(0xFF0B1014),
                 ),
               ),
-              GestureDetector(
+              InkWell(
                 onTap: () => _navigateTo(const DaftarArtikelAdminPage()),
-                child: Text(
-                  'Lihat Semua',
-                  style: GoogleFonts.lato(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF3985E7),
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Selengkapnya',
+                        style: GoogleFonts.lato(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF3985E7),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: Color(0xFF3985E7),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        if (_isLoadingArticles)
-          const Padding(
-            padding: EdgeInsets.all(32.0),
-            child: Center(
-              child: CircularProgressIndicator(color: Color(0xFF3985E7)),
-            ),
-          )
-        else if (_latestArticles.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 12.0,
-            ),
-            child: Text(
-              'Belum ada artikel terbaru.',
-              style: GoogleFonts.lato(
-                color: isDark
-                    ? ThemeService.darkTextSecondary
-                    : const Color(0xFF94A3B8),
+
+        const SizedBox(height: 14),
+
+        SizedBox(
+          height: 205,
+          child: _isLoadingArticles
+              ? _buildArticleSkeletonList()
+              : _latestArticles.isEmpty
+              ? _buildEmptyArticleState()
+              : ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: const ClampingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  itemCount: _latestArticles.length,
+                  separatorBuilder: (_, idx) => const SizedBox(width: 14),
+                  itemBuilder: (context, index) {
+                    final artikel = _latestArticles[index];
+                    return _buildArticleCard(context, artikel);
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildArticleCard(BuildContext context, ArtikelModel artikel) {
+    final categoryText = artikel.subKategori.isNotEmpty
+        ? artikel.subKategori.first
+        : artikel.kategori;
+
+    final wordCount = '${artikel.deskripsi ?? ''} ${artikel.pengertian ?? ''}'
+        .trim()
+        .split(RegExp(r'\s+'))
+        .length;
+    final readTimeMinutes = math.max(2, (wordCount / 50).ceil());
+
+    final isDark = ThemeService.isDark(context);
+    return Container(
+      width: 220,
+      decoration: BoxDecoration(
+        color: isDark ? ThemeService.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? ThemeService.darkBorder : const Color(0xFFE9EDEF),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => _navigateTo(DetailArtikelPage(artikel: artikel)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(13),
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 102,
+                  child: StorageService.buildImageWidget(
+                    artikel.displayImage,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: 102,
+                    errorWidget: _buildFallbackArticleImage(),
+                  ),
+                ),
               ),
-            ),
-          )
-        else
-          SizedBox(
-            height: 180,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              scrollDirection: Axis.horizontal,
-              itemCount: _latestArticles.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 14),
-              itemBuilder: (context, index) {
-                final artikel = _latestArticles[index];
-                return GestureDetector(
-                  onTap: () => _navigateTo(DetailArtikelPage(artikel: artikel)),
-                  child: Container(
-                    width: 220,
-                    decoration: BoxDecoration(
-                      color: isDark ? ThemeService.darkCard : Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: isDark
-                          ? Border.all(color: ThemeService.darkBorder)
-                          : null,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: StorageService.buildImageWidget(
-                            artikel.displayImage ?? artikel.imageUrl,
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            errorWidget: Container(
-                              color: isDark
-                                  ? const Color(0xFF2C363D)
-                                  : const Color(0xFFF1F5F9),
-                              alignment: Alignment.center,
-                              child: Icon(
-                                Icons.article_rounded,
-                                size: 36,
-                                color: isDark
-                                    ? ThemeService.darkTextSecondary
-                                    : const Color(0xFF94A3B8),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10.0,
+                    vertical: 8.0,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF1E3A8A).withValues(alpha: 0.3)
+                                        : const Color(0xFFECF6FF),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    categoryText,
+                                    style: GoogleFonts.lato(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark
+                                          ? const Color(0xFF93C5FD)
+                                          : const Color(0xFF2563EB),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 4),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.access_time_rounded,
+                                    size: 11,
+                                    color: isDark
+                                        ? ThemeService.darkTextSecondary
+                                        : const Color(0xFF8696A0),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    '$readTimeMinutes mnt',
+                                    style: GoogleFonts.lato(
+                                      fontSize: 10.5,
+                                      color: isDark
+                                          ? ThemeService.darkTextSecondary
+                                          : const Color(0xFF667781),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Text(
+                          const SizedBox(height: 6),
+                          Text(
                             artikel.judul,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.lato(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: isDark
                                   ? ThemeService.darkTextPrimary
-                                  : const Color(0xFF0F172A),
+                                  : const Color(0xFF0B1014),
+                              height: 1.25,
                             ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
+                        ],
+                      ),
+                      Text(
+                        artikel.tanggal,
+                        style: GoogleFonts.lato(
+                          fontSize: 10.5,
+                          color: const Color(0xFF8696A0),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildArticleSkeletonList() {
+    final isDark = ThemeService.isDark(context);
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      itemCount: 3,
+      separatorBuilder: (_, idx) => const SizedBox(width: 14),
+      itemBuilder: (ctx, _) => Container(
+        width: 220,
+        decoration: BoxDecoration(
+          color: isDark ? ThemeService.darkCard : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isDark ? ThemeService.darkBorder : const Color(0xFFE9EDEF),
+          ),
+        ),
+        child: Column(
+          children: [
+            Container(
+              height: 102,
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 65,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-                );
-              },
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ],
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyArticleState() {
+    final isDark = ThemeService.isDark(context);
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? ThemeService.darkCard : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? ThemeService.darkBorder : const Color(0xFFE9EDEF),
+        ),
+      ),
+      child: Center(
+        child: Text(
+          'Belum ada artikel terbaru',
+          style: GoogleFonts.lato(
+            fontSize: 13,
+            color: isDark ? ThemeService.darkTextSecondary : const Color(0xFF64748B),
           ),
-      ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFallbackArticleImage() {
+    return Container(
+      color: const Color(0xFFEBF5FF),
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.article_rounded,
+        size: 36,
+        color: Color(0xFF3985E7),
+      ),
     );
   }
 

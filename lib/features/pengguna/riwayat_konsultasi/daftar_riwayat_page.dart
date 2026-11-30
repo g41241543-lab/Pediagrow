@@ -26,8 +26,13 @@ import 'widgets/riwayat_header.dart';
 /// berdasarkan anak yang dipilih pengguna secara interaktif.
 class DaftarRiwayatPage extends StatefulWidget {
   final List<RiwayatKonsultasiModel>? initialRiwayatList;
+  final bool inShell;
 
-  const DaftarRiwayatPage({super.key, this.initialRiwayatList});
+  const DaftarRiwayatPage({
+    super.key,
+    this.initialRiwayatList,
+    this.inShell = false,
+  });
 
   @override
   State<DaftarRiwayatPage> createState() => _DaftarRiwayatPageState();
@@ -384,7 +389,7 @@ class _DaftarRiwayatPageState extends State<DaftarRiwayatPage> {
             ),
           ],
         ),
-        bottomNavigationBar: const PediaBottomNavBar(selectedIndex: 2),
+        bottomNavigationBar: widget.inShell ? null : const PediaBottomNavBar(selectedIndex: 2),
       ),
     );
   }

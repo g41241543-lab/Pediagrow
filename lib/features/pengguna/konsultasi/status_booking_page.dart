@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/services/booking_service.dart';
 import '../../../core/services/google_calendar_service.dart';
 import '../../../models/booking_consultation_model.dart';
-import '../../../shared/widgets/child_avatar.dart';
+import '../../../shared/widgets/child_live_avatar.dart';
 import '../../../shared/widgets/doctor_live_avatar.dart';
 import '../../../shared/widgets/hover_lift.dart';
 import 'chat_konsultasi_page.dart';
@@ -761,9 +761,12 @@ class _StatusBookingPageState extends State<StatusBookingPage> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              ChildAvatar(
-                                gender: child.gender,
+                              ChildLiveAvatar(
                                 child: child,
+                                childId: child.id,
+                                childName: child.name,
+                                photoUrl: child.photoUrl,
+                                gender: child.gender,
                                 size: 36.0,
                               ),
                               const SizedBox(width: 8.0),

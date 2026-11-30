@@ -7,8 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/auth/auth_choice_page.dart';
 import '../../features/auth/login_page.dart';
 import '../../features/dokter/dokter_shell.dart';
-import '../../features/pengguna/beranda/beranda_page.dart';
-import '../../features/pmik_admin/beranda/beranda_pmik_page.dart';
+import '../../features/pengguna/pengguna_shell.dart';
+import '../../features/pmik_admin/pmik_admin_shell.dart';
 import '../../features/pmik_superadmin/superadmin_shell.dart';
 import '../../models/staff_account_model.dart';
 import 'child_service.dart';
@@ -409,7 +409,7 @@ class SessionService {
           '[SessionService] Pengguna valid (< 30 hari). Langsung ke beranda.',
         );
         return const SessionDestination(
-          page: BerandaPage(showLengkapiProfilBanner: false),
+          page: PenggunaShell(),
         );
       }
 
@@ -521,7 +521,7 @@ class SessionService {
         if (role == 'superadmin' || restoredStaff.isSuperAdmin) {
           destination = const SuperadminShell();
         } else if (role == 'pmik' || restoredStaff.role == StaffRole.admin) {
-          destination = const BerandaPmikPage();
+          destination = const PmikAdminShell();
         } else {
           destination = const DokterShell();
         }

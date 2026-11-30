@@ -11,12 +11,12 @@ import '../../core/services/staff_auth_service.dart';
 import '../../core/services/session_service.dart';
 import '../pmik_superadmin/superadmin_shell.dart';
 import '../dokter/dokter_shell.dart';
-import '../pmik_admin/beranda/beranda_pmik_page.dart';
+import '../pmik_admin/pmik_admin_shell.dart';
 import '../../models/staff_account_model.dart';
 import 'auth_choice_page.dart';
 import 'register_page.dart';
 import 'widgets/google_auth_dialog.dart';
-import '../pengguna/beranda/beranda_page.dart';
+import '../pengguna/pengguna_shell.dart';
 
 /// Halaman Masuk (Login Page) PediaGrow.
 ///
@@ -143,7 +143,7 @@ class _LoginPageState extends State<LoginPage> {
           destination = const DokterShell();
           break;
         case StaffRole.admin: // PMIK
-          destination = const BerandaPmikPage();
+          destination = const PmikAdminShell();
           break;
         case StaffRole.superadmin:
           destination = const SuperadminShell();
@@ -197,7 +197,7 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => const BerandaPage(),
+        builder: (_) => const PenggunaShell(),
       ),
       (route) => false,
     );
@@ -280,7 +280,7 @@ class _LoginPageState extends State<LoginPage> {
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
-          builder: (_) => const BerandaPage(),
+          builder: (_) => const PenggunaShell(),
         ),
         (route) => false,
       );
