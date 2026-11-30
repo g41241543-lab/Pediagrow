@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/services/child_service.dart';
 import '../../../core/services/stunting_limit_service.dart';
 import '../../../models/child_model.dart';
+import '../../Grafik_Pertumbuhan/services/growth_service.dart';
+import '../../../shared/widgets/illustration_forest_footer.dart';
+import '../../../shared/widgets/pedia_banner.dart';
+import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
 import 'hasil_cek_stunting_page.dart';
 import 'services/stunting_ml_service.dart';
+import 'widgets/cek_stunting_form_widgets.dart';
 import 'widgets/pego_analysis_overlay.dart';
-import '../../Grafik_Pertumbuhan/services/growth_service.dart';
-import '../../../shared/widgets/pedia_banner.dart';
-import '../../../shared/widgets/illustration_forest_footer.dart';
-import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
 
 /// Halaman Formulir Cek Stunting PediaGrow.
 ///
-/// Front-end mobile-first, responsif, dan compact berdasarkan Gambar 1, 2, dan 3.
+/// Menggunakan gaya field pengisian terpadu PediaGrow (`borderRadius: 12`,
+/// fokus biru `#3985E7`, warning non-blocking amber, dan kartu radio `Ya`/`Tidak`)
+/// dengan header putih bersih & banner profil anak.
 /// Menggunakan algoritma klasifikasi Random Forest & GridSearchCV untuk
 /// memprediksi risiko stunting berdasarkan usia, jenis kelamin, riwayat lahir,
 /// berat badan sekarang, tinggi badan sekarang, dan status ASI eksklusif.
@@ -37,16 +41,6 @@ class FormCekStuntingPage extends StatefulWidget {
 
 class _FormCekStuntingPageState extends State<FormCekStuntingPage>
     with SingleTickerProviderStateMixin {
-  // Palet Warna Sesuai Gambar Desain PediaGrow
-  static const Color colorPrimaryBlue = Color(0xFF3B82F6);
-  static const Color colorDangerRed = Color(0xFFB13535);
-  static const Color colorMintBg = Color(0xFFC7F9EB);
-  static const Color colorMintBorder = Color(0xFF38D5B1);
-  static const Color colorMintText = Color(0xFF0F766E);
-  static const Color colorTextBlack = Color(0xFF000000);
-  static const Color colorBorderGrey = Color(0xFFC5C5C5);
-  static const Color colorReadOnlyBg = Color(0xFFF7F8FA);
-
   // Controllers & Focus Nodes
   final TextEditingController _beratBadanSekarangController =
       TextEditingController();
@@ -56,7 +50,9 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
   final FocusNode _beratFocusNode = FocusNode();
   final FocusNode _tinggiFocusNode = FocusNode();
 
-  // State Form Isian Anak
+  // State Anak Aktif & Form Isian Anak
+  ChildModel? _activeChild;
+  bool _hasCheckedRouteArgs = false;
   String _namaLengkap = 'Kaia Anastasya';
   String _jenisKelamin = 'Perempuan';
   String _tanggalLahir = '22/05/2025';
@@ -70,10 +66,12 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
   // Status Pilihan ASI Eksklusif (null: belum dipilih, true: Ya, false: Tidak)
   bool? _isAsiEksklusif;
 
-  // Pesan Error Validasi
+  // Pesan Error Validasi & Warning Rentang Latih (Non-blocking)
   String? _beratError;
   String? _tinggiError;
   String? _asiError;
+  String? _beratWarning;
+  String? _tinggiWarning;
 
   // Umur Otomatis
   int _calculatedAgeInMonths = 15;
@@ -112,32 +110,77 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
       reverseCurve: Curves.easeInCubic,
     );
 
-    // Listener focus agar hint menghilang saat field fokus (Sesuai Gambar 2)
     _beratFocusNode.addListener(() {
-      setState(() {});
+      if (mounted) setState(() {});
     });
     _tinggiFocusNode.addListener(() {
-      setState(() {});
+      if (mounted) setState(() {});
     });
 
-    _beratBadanSekarangController.addListener(() {
-      if (_beratError != null &&
-          _beratBadanSekarangController.text.trim().isNotEmpty) {
-        setState(() => _beratError = null);
-      }
-    });
+    _beratBadanSekarangController.addListener(_onBeratChanged);
+    _tinggiBadanSekarangController.addListener(_onTinggiChanged);
+  }
 
-    _tinggiBadanSekarangController.addListener(() {
-      if (_tinggiError != null &&
-          _tinggiBadanSekarangController.text.trim().isNotEmpty) {
-        setState(() => _tinggiError = null);
+  void _onBeratChanged() {
+    final text = _beratBadanSekarangController.text.trim().replaceAll(',', '.');
+    String? nextErr = _beratError;
+    if (nextErr != null && text.isNotEmpty) {
+      nextErr = null;
+    }
+
+    String? nextWarning;
+    if (text.isNotEmpty) {
+      final parsed = double.tryParse(text);
+      if (parsed != null &&
+          parsed > 0 &&
+          parsed <= 60 &&
+          (parsed < 2.9 || parsed > 24.5)) {
+        nextWarning =
+            'Nilai di luar rentang data pelatihan umum (2.9 - 24.5 kg)';
       }
-    });
+    }
+
+    if (nextErr != _beratError || nextWarning != _beratWarning) {
+      setState(() {
+        _beratError = nextErr;
+        _beratWarning = nextWarning;
+      });
+    }
+  }
+
+  void _onTinggiChanged() {
+    final text =
+        _tinggiBadanSekarangController.text.trim().replaceAll(',', '.');
+    String? nextErr = _tinggiError;
+    if (nextErr != null && text.isNotEmpty) {
+      nextErr = null;
+    }
+
+    String? nextWarning;
+    if (text.isNotEmpty) {
+      final parsed = double.tryParse(text);
+      if (parsed != null &&
+          parsed >= 25 &&
+          parsed <= 160 &&
+          (parsed < 53 || parsed > 111)) {
+        nextWarning = 'Nilai di luar rentang data pelatihan umum (53 - 111 cm)';
+      }
+    }
+
+    if (nextErr != _tinggiError || nextWarning != _tinggiWarning) {
+      setState(() {
+        _tinggiError = nextErr;
+        _tinggiWarning = nextWarning;
+      });
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_hasCheckedRouteArgs) return;
+    _hasCheckedRouteArgs = true;
+
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is ChildModel) {
       _applyChildModel(args);
@@ -177,7 +220,7 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
     if (effectiveChild != null) {
       _applyChildModel(effectiveChild);
     } else {
-      // Default presisi sesuai Gambar 1, 2, 3
+      _activeChild = null;
       _namaLengkap = 'Kaia Anastasya';
       _jenisKelamin = 'Perempuan';
       _tanggalLahir = '22/05/2025';
@@ -187,18 +230,25 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
     }
   }
 
+  String _formatMeasureValue(double value) {
+    return value % 1 == 0 ? value.toInt().toString() : value.toString();
+  }
+
   void _applyChildModel(ChildModel child) {
+    _activeChild = child;
     _namaLengkap = child.name;
     _jenisKelamin = child.gender;
     if (child.birthDate != null) {
       _birthDate = child.birthDate!;
       _tanggalLahir = _formatDate(child.birthDate!);
     }
-    if (child.weightKg != null) {
-      _beratBadanLahir = child.weightKg!.toString();
+    final birthWeight = child.birthWeightKg ?? child.weightKg;
+    if (birthWeight != null) {
+      _beratBadanLahir = _formatMeasureValue(birthWeight);
     }
-    if (child.heightCm != null) {
-      _tinggiBadanLahir = child.heightCm!.toString().replaceAll('.0', '');
+    final birthHeight = child.birthHeightCm ?? child.heightCm;
+    if (birthHeight != null) {
+      _tinggiBadanLahir = _formatMeasureValue(birthHeight);
     }
   }
 
@@ -219,7 +269,8 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
       months += 12;
     }
 
-    _calculatedAgeInMonths = (years * 12) + months;
+    final totalMonths = (years * 12) + months;
+    _calculatedAgeInMonths = totalMonths < 0 ? 0 : totalMonths;
     _calculatedAgeText = '$years tahun $months bulan $days Hari';
   }
 
@@ -243,6 +294,27 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
     return '$day/$month/$year';
   }
 
+  String get _effectiveChildId => _activeChild?.id ?? widget.child?.id ?? 'default';
+
+  void _showLockedFieldHint() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Data otomatis mengikuti profil anak yang dipilih.',
+            style: GoogleFonts.lato(fontSize: 13, color: Colors.white),
+          ),
+          backgroundColor: const Color(0xFF1E293B),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+  }
+
   // ===========================================================================
   // VALIDASI & KLASIFIKASI DATA MINING (RANDOM FOREST & GRID SEARCH CV)
   // ===========================================================================
@@ -252,11 +324,12 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
     FocusScope.of(context).unfocus();
 
     // ── Cek Batas 2x per Bulan per Anak ─────────────────────────────────────
-    final childId = widget.child?.id ?? 'default';
+    final childId = _effectiveChildId;
     if (!StuntingLimitService().canCheck(childId)) {
       PediaBanner.showError(
         context,
-        message: 'Cek Stunting sudah mencapai batas 2x bulan ini untuk profil anak ini. Coba lagi bulan depan.',
+        message:
+            'Cek Stunting sudah mencapai batas 2x bulan ini untuk profil anak ini. Coba lagi bulan depan.',
       );
       return;
     }
@@ -335,8 +408,10 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
           gender: _jenisKelamin,
           birthDate: _birthDate,
           checkDate: _checkDate,
-          birthWeightKg: double.tryParse(_beratBadanLahir) ?? 2.9,
-          birthHeightCm: double.tryParse(_tinggiBadanLahir) ?? 50.0,
+          birthWeightKg:
+              double.tryParse(_beratBadanLahir.replaceAll(',', '.')) ?? 2.9,
+          birthHeightCm:
+              double.tryParse(_tinggiBadanLahir.replaceAll(',', '.')) ?? 50.0,
           currentWeightKg: currentWeight,
           currentHeightCm: currentHeight,
           isExclusiveBreastfeeding: _isAsiEksklusif!,
@@ -368,8 +443,10 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
           result = StuntingClassifier.classify(
             ageInMonths: _calculatedAgeInMonths,
             gender: _jenisKelamin,
-            birthWeightKg: double.tryParse(_beratBadanLahir) ?? 2.9,
-            birthHeightCm: double.tryParse(_tinggiBadanLahir) ?? 50.0,
+            birthWeightKg:
+                double.tryParse(_beratBadanLahir.replaceAll(',', '.')) ?? 2.9,
+            birthHeightCm:
+                double.tryParse(_tinggiBadanLahir.replaceAll(',', '.')) ?? 50.0,
             currentWeightKg: currentWeight,
             currentHeightCm: currentHeight,
             isExclusiveBreastfeeding: _isAsiEksklusif!,
@@ -378,12 +455,13 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
 
         // Catat ke GrowthService agar titik baru langsung muncul di Grafik Pertumbuhan
         try {
-          if (widget.child != null) {
+          final targetChild = _activeChild ?? widget.child;
+          if (targetChild != null) {
             GrowthService().addMeasurementFromStunting(
-              child: widget.child!,
+              child: targetChild,
               weightKg: currentWeight,
               heightCm: currentHeight,
-              measurementDate: DateTime.now(),
+              measurementDate: _checkDate,
             );
           }
         } catch (_) {}
@@ -420,157 +498,180 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isAgeOutOfRange =
+        _calculatedAgeInMonths < StuntingMlService.minSupportedAgeMonths ||
+        _calculatedAgeInMonths > StuntingMlService.maxSupportedAgeMonths;
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
+        backgroundColor: CekStuntingPalette.scaffoldBg(isDark),
         resizeToAvoidBottomInset: true,
-        body: SafeArea(
-          bottom: false,
-          child: Stack(
-            children: [
-              // ---------------------------------------------------------------
-              // KONTEN UTAMA (Header Tetap + Form Ter-scroll)
-              // ---------------------------------------------------------------
-              Column(
-                children: [
-                  // 1. Header Tetap 56dp (Tombol Back 12dp dari kiri, Judul 12dp setelahnya)
-                  _buildFixedHeader(isDark),
-
-                  // 2. Body Scrollable
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 14),
-
-                          // Teks "Lengkapi Informasi Tentang Si Kecil!"
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
-                              'Lengkapi Informasi Tentang Si Kecil!',
-                              style: GoogleFonts.lato(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          // Card Formulir Cek Stunting
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: _buildFormCard(isDark),
-                          ),
-
-                          const SizedBox(height: 20),
-
-                          // Tombol "CEK SEKARANG!"
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: _buildCekSekarangButton(),
-                          ),
-
-                          const SizedBox(height: 24),
-
-                          // Ilustrasi Footer Landscape (Menempel ke Nav Bar)
-                          _buildFooterLandscapeIllustration(),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              // Overlay Animasi Sinematik Pego & Black Hole
-              AbsorbPointer(
-                absorbing: _isAnalyzing,
-                child: PegoAnalysisOverlay(
-                  key: _pegoOverlayKey,
-                  isVisible: _isAnalyzing,
-                ),
-              ),
-
-              // In-Scaffold Bottom Sheet Backdrop
-              if (_showResultSheet)
-                FadeTransition(
-                  opacity: _sheetAnimationController,
-                  child: GestureDetector(
-                    onTap: _hideResultSheet,
-                    child: Container(
-                      color: Colors.black.withValues(alpha: 0.45),
-                    ),
-                  ),
-                ),
-
-              // In-Scaffold Bottom Sheet (Di atas Bottom Navigation Bar)
-              if (_showResultSheet && _currentResult != null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: SlideTransition(
-                    position: Tween<Offset>(
-                      begin: const Offset(0, 1),
-                      end: Offset.zero,
-                    ).animate(_sheetSlideAnimation),
-                    child: _buildInScaffoldResultSheet(isDark),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        // Navigation Bar tetap di Scaffold.bottomNavigationBar
         bottomNavigationBar: const PediaBottomNavBar(selectedIndex: -1),
+        body: Stack(
+          children: [
+            // -----------------------------------------------------------------
+            // KONTEN UTAMA (Header Putih Tetap + Hero & Form Scrollable)
+            // -----------------------------------------------------------------
+            Column(
+              children: [
+                // 1. Header Tetap Putih Bersih (56dp + SafeArea top)
+                CekStuntingTopAppBar(
+                  title: widget.title,
+                  isDark: isDark,
+                  onBack: () {
+                    if (!_isAnalyzing) Navigator.of(context).maybePop();
+                  },
+                ),
+
+                // 2. Body Scrollable
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // A. Hero Banner (Profil Anak + Slogan)
+                        CekStuntingHeroSection(
+                          child: _activeChild,
+                          childName: _namaLengkap,
+                          gender: _jenisKelamin,
+                          ageText: _calculatedAgeText,
+                          badgeLabel: 'Skrining AI • Random Forest',
+                          headline: 'Lengkapi Informasi Tentang Si Kecil!',
+                          subtitle:
+                              'Periksa pertumbuhan & deteksi dini risiko stunting bersama Pego.',
+                          isDark: isDark,
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        // B. Peringatan Usia di Luar Rentang Model (Non-blocking)
+                        if (isAgeOutOfRange) ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: _buildAgeRangeNotice(isDark),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+
+                        // C. Card 1: Informasi Anak & Riwayat Lahir (Read-only, Field Seragam)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _buildProfileBirthCard(isDark),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // D. Card 2: Pengukuran & Kondisi Saat Ini (Input Utama)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _buildCurrentMeasurementCard(isDark),
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        // E. Tips Akurasi Pengukuran (Selaras FormulirKonsultasiPage)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _buildMeasurementTipsCard(isDark),
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // F. Tombol Utama "CEK SEKARANG!"
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _buildCekSekarangButton(),
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        // G. Ilustrasi Footer Landscape (Menempel ke Nav Bar)
+                        const IllustrationForestFooter(fit: BoxFit.fitWidth),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            // Overlay Animasi Sinematik Pego & Black Hole
+            AbsorbPointer(
+              absorbing: _isAnalyzing,
+              child: PegoAnalysisOverlay(
+                key: _pegoOverlayKey,
+                isVisible: _isAnalyzing,
+              ),
+            ),
+
+            // In-Scaffold Bottom Sheet Backdrop
+            if (_showResultSheet)
+              FadeTransition(
+                opacity: _sheetAnimationController,
+                child: GestureDetector(
+                  onTap: _hideResultSheet,
+                  child: Container(
+                    color: Colors.black.withValues(alpha: 0.45),
+                  ),
+                ),
+              ),
+
+            // In-Scaffold Bottom Sheet (Di atas Bottom Navigation Bar)
+            if (_showResultSheet && _currentResult != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 1),
+                    end: Offset.zero,
+                  ).animate(_sheetSlideAnimation),
+                  child: _buildInScaffoldResultSheet(isDark),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
-  // ===========================================================================
-  // 1. HEADER TETAP (56 dp)
-  // ===========================================================================
-
-  Widget _buildFixedHeader(bool isDark) {
+  Widget _buildAgeRangeNotice(bool isDark) {
     return Container(
-      height: 56,
       width: double.infinity,
-      color: isDark ? const Color(0xFF0B1014) : Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0xFF78350F).withValues(alpha: 0.28)
+            : const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark
+              ? const Color(0xFFD97706).withValues(alpha: 0.45)
+              : const Color(0xFFFDE68A),
+        ),
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Tombol kembali 12 dp dari sisi kiri layar
-          const SizedBox(width: 12),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => Navigator.of(context).maybePop(),
-              child: SizedBox(
-                width: 32,
-                height: 32,
-                child: Center(
-                  child: Icon(
-                    Icons.arrow_back,
-                    color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
-                    size: 24,
-                  ),
-                ),
-              ),
-            ),
+          const Icon(
+            Icons.info_outline_rounded,
+            size: 18,
+            color: CekStuntingPalette.warningText,
           ),
-          // Nama halaman 12 dp setelah tombol kembali
-          const SizedBox(width: 12),
-          Text(
-            widget.title,
-            style: GoogleFonts.lato(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Usia si Kecil ($_calculatedAgeInMonths bulan) berada di luar rentang pelatihan utama model (1–59 bulan). Hasil berfungsi sebagai skrining awal.',
+              style: GoogleFonts.lato(
+                fontSize: 12,
+                height: 1.4,
+                fontWeight: FontWeight.w500,
+                color: isDark
+                    ? const Color(0xFFFCD34D)
+                    : const Color(0xFF92400E),
+              ),
             ),
           ),
         ],
@@ -579,339 +680,376 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
   }
 
   // ===========================================================================
-  // 2. CARD FORMULIR CEK STUNTING
+  // CARD 1: INFORMASI ANAK & RIWAYAT KELAHIRAN (READ-ONLY)
   // ===========================================================================
 
-  Widget _buildFormCard(bool isDark) {
+  Widget _buildProfileBirthCard(bool isDark) {
+    final isGirl = _jenisKelamin.toLowerCase().contains('perempuan');
+    final genderColor = isGirl
+        ? (isDark ? const Color(0xFFFB7185) : const Color(0xFFEC4899))
+        : (isDark ? const Color(0xFF38BDF8) : CekStuntingPalette.primaryBlue);
+
     return Container(
       width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A2228) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: isDark ? Border.all(color: const Color(0xFF2C363D)) : null,
+        color: CekStuntingPalette.cardBg(isDark),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: CekStuntingPalette.cardBorder(isDark),
+          width: 1.0,
+        ),
         boxShadow: isDark
             ? null
             : const [
                 BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 14,
-                  spreadRadius: 1,
+                  color: Color(0x0D000000),
+                  blurRadius: 12,
                   offset: Offset(0, 4),
                 ),
               ],
       ),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Nama Lengkap (Read-only)
-          _buildFieldLabel('Nama Lengkap', isDark),
-          const SizedBox(height: 6),
-          _buildReadOnlyField(_namaLengkap, isDark),
-          const SizedBox(height: 10),
-
-          // 2. Jenis Kelamin (Read-only)
-          _buildFieldLabel('Jenis Kelamin', isDark),
-          const SizedBox(height: 6),
-          _buildReadOnlyField(_jenisKelamin, isDark),
-          const SizedBox(height: 10),
-
-          // 3. Tanggal Lahir (Read-only)
-          _buildFieldLabel('Tanggal Lahir', isDark),
-          const SizedBox(height: 6),
-          _buildReadOnlyField(_tanggalLahir, isDark),
-          const SizedBox(height: 10),
-
-          // 4. Tanggal Cek Stunting (Real-time, Read-only)
-          _buildFieldLabel('Tanggal Cek Stunting', isDark),
-          const SizedBox(height: 6),
-          _buildReadOnlyField(_tanggalCek, isDark),
-          const SizedBox(height: 10),
-
-          // 5. Berat Badan Saat Lahir (Read-only)
-          _buildFieldLabel('Berat Badan Saat Lahir', isDark),
-          const SizedBox(height: 6),
-          _buildReadOnlyField(_beratBadanLahir, isDark),
-          const SizedBox(height: 10),
-
-          // 6. Tinggi Badan Saat Lahir (Read-only)
-          _buildFieldLabel('Tinggi Badan Saat Lahir', isDark),
-          const SizedBox(height: 6),
-          _buildReadOnlyField(_tinggiBadanLahir, isDark),
-          const SizedBox(height: 10),
-
-          // 7. Berat Badan Sekarang (Input Interaktif)
-          _buildFieldLabel('Berat Badan Sekarang', isDark),
-          const SizedBox(height: 6),
-          _buildEditableField(
-            controller: _beratBadanSekarangController,
-            focusNode: _beratFocusNode,
-            hintText: 'Contoh: 5',
-            errorMessage: _beratError,
+          CekStuntingSectionHeader(
+            icon: Icons.assignment_ind_outlined,
+            title: 'Informasi Anak & Kelahiran',
+            badgeText: 'Dari Profil',
+            accentColor: CekStuntingPalette.brandBlue,
+            badgeBgColor: isDark
+                ? const Color(0xFF141C22)
+                : const Color(0xFFF1F5F9),
+            badgeTextColor: CekStuntingPalette.textMuted(isDark),
             isDark: isDark,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
 
-          // 8. Tinggi Badan Sekarang (Input Interaktif)
-          _buildFieldLabel('Tinggi Badan Sekarang', isDark),
-          const SizedBox(height: 6),
-          _buildEditableField(
-            controller: _tinggiBadanSekarangController,
-            focusNode: _tinggiFocusNode,
-            hintText: 'Contoh: 67',
-            errorMessage: _tinggiError,
+          // 1. Nama Lengkap (Read-only)
+          CekStuntingReadOnlyField(
+            label: 'Nama Lengkap',
+            value: _namaLengkap,
+            prefixIcon: Icons.person_outline_rounded,
             isDark: isDark,
+            onTap: _showLockedFieldHint,
           ),
           const SizedBox(height: 12),
 
-          // 9. Pertanyaan ASI Eksklusif
-          _buildFieldLabel(
-            'Apakah hingga saat ini si kecil mendapatkan ASI secara penuh?',
-            isDark,
+          // 2. Jenis Kelamin (Read-only)
+          CekStuntingReadOnlyField(
+            label: 'Jenis Kelamin',
+            value: _jenisKelamin,
+            prefixIcon: isGirl ? Icons.female_rounded : Icons.male_rounded,
+            prefixIconColor: genderColor,
+            isDark: isDark,
+            onTap: _showLockedFieldHint,
           ),
-          const SizedBox(height: 8),
-          _buildAsiOptionButtons(isDark),
-          if (_asiError != null) ...[
-            const SizedBox(height: 5),
-            Padding(
-              padding: const EdgeInsets.only(left: 4.0),
-              child: Text(
-                _asiError!,
-                style: GoogleFonts.lato(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: colorDangerRed,
+          const SizedBox(height: 12),
+
+          // 3 & 4. Tanggal Lahir & Tanggal Cek Stunting (2 Kolom Sejajar)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: CekStuntingReadOnlyField(
+                  label: 'Tanggal Lahir',
+                  value: _tanggalLahir,
+                  suffixIcon: Icons.calendar_month_outlined,
+                  isDark: isDark,
+                  onTap: _showLockedFieldHint,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: CekStuntingReadOnlyField(
+                  label: 'Tanggal Cek Stunting',
+                  value: _tanggalCek,
+                  suffixIcon: Icons.calendar_month_outlined,
+                  isDark: isDark,
+                  onTap: _showLockedFieldHint,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // 5 & 6. Berat Badan Saat Lahir & Tinggi Badan Saat Lahir (2 Kolom Sejajar)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: CekStuntingReadOnlyField(
+                  label: 'Berat Badan Saat Lahir',
+                  value: _beratBadanLahir,
+                  unit: 'kg',
+                  isDark: isDark,
+                  onTap: _showLockedFieldHint,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: CekStuntingReadOnlyField(
+                  label: 'Tinggi Badan Saat Lahir',
+                  value: _tinggiBadanLahir,
+                  unit: 'cm',
+                  isDark: isDark,
+                  onTap: _showLockedFieldHint,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
-    );
-  }
-
-  Widget _buildFieldLabel(String label, bool isDark) {
-    return Text(
-      label,
-      style: GoogleFonts.lato(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
-      ),
-    );
-  }
-
-  /// Field read-only dengan border capsule rounded (Sesuai Gambar 1, 2, 3)
-  Widget _buildReadOnlyField(String value, bool isDark) {
-    return Container(
-      width: double.infinity,
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      alignment: Alignment.centerLeft,
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0B1014) : colorReadOnlyBg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? const Color(0xFF2C363D) : colorBorderGrey,
-          width: 1.0,
-        ),
-      ),
-      child: Text(
-        value,
-        style: GoogleFonts.lato(
-          fontSize: 14,
-          fontWeight: FontWeight.normal,
-          color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
-        ),
-      ),
-    );
-  }
-
-  /// Field input interaktif. Hint menghilang saat fokus / mengetik (Sesuai Gambar 2).
-  Widget _buildEditableField({
-    required TextEditingController controller,
-    required FocusNode focusNode,
-    required String hintText,
-    String? errorMessage,
-    required bool isDark,
-  }) {
-    final hasError = errorMessage != null;
-    // Sesuai Gambar 2: Jika pengguna akan mengisi (fokus) atau sudah mengetik,
-    // kata-kata perintah (hint) akan hilang dan menjadi kosong.
-    final bool showHint = !focusNode.hasFocus && controller.text.isEmpty;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: double.infinity,
-          height: 40,
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF0B1014) : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: hasError
-                  ? colorDangerRed
-                  : (isDark ? const Color(0xFF2C363D) : colorBorderGrey),
-              width: hasError ? 1.5 : 1.0,
-            ),
-          ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextField(
-            controller: controller,
-            focusNode: focusNode,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: GoogleFonts.lato(
-              fontSize: 14,
-              fontWeight: FontWeight.normal,
-              color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
-            ),
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: EdgeInsets.zero,
-              border: InputBorder.none,
-              hintText: showHint ? hintText : '',
-              hintStyle: GoogleFonts.lato(
-                fontSize: 14,
-                fontWeight: FontWeight.normal,
-                color: isDark ? const Color(0xFF667781) : colorBorderGrey,
-              ),
-            ),
-          ),
-        ),
-        if (hasError) ...[
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.only(left: 12.0),
-            child: Text(
-              errorMessage,
-              style: GoogleFonts.lato(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: colorDangerRed,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// Pilihan Ya / Tidak untuk ASI Eksklusif
-  /// "Tidak" jika dipilih -> background #B13535 teks putih
-  /// "Ya" jika dipilih (Sesuai Gambar 3) -> background #C7F9EB, border #38D5B1, teks #0F766E
-  Widget _buildAsiOptionButtons(bool isDark) {
-    final isTidakSelected = _isAsiEksklusif == false;
-    final isYaSelected = _isAsiEksklusif == true;
-
-    return Row(
-      children: [
-        // Tombol Tidak
-        Expanded(
-          child: GestureDetector(
-            onTap: () {
-              setState(() {
-                _isAsiEksklusif = false;
-                _asiError = null;
-              });
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isTidakSelected
-                    ? colorDangerRed
-                    : (isDark ? const Color(0xFF0B1014) : Colors.white),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isTidakSelected
-                      ? colorDangerRed
-                      : (isDark ? const Color(0xFF2C363D) : colorBorderGrey),
-                  width: 1.0,
-                ),
-              ),
-              child: Text(
-                'Tidak',
-                style: GoogleFonts.lato(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: isTidakSelected
-                      ? Colors.white
-                      : (isDark ? const Color(0xFFE9EDEF) : colorTextBlack),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 14),
-        // Tombol Ya (Sesuai Gambar 3: background mint halus #C7F9EB, border mint #38D5B1, teks #0F766E)
-        Expanded(
-          child: GestureDetector(
-            onTap: () {
-              setState(() {
-                _isAsiEksklusif = true;
-                _asiError = null;
-              });
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isYaSelected
-                    ? (isDark ? const Color(0xFF064E3B) : colorMintBg)
-                    : (isDark ? const Color(0xFF0B1014) : Colors.white),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isYaSelected
-                      ? (isDark ? const Color(0xFF10B981) : colorMintBorder)
-                      : (isDark ? const Color(0xFF2C363D) : colorBorderGrey),
-                  width: isYaSelected ? 1.5 : 1.0,
-                ),
-              ),
-              child: Text(
-                'Ya',
-                style: GoogleFonts.lato(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: isYaSelected
-                      ? (isDark ? const Color(0xFF6EE7B7) : colorMintText)
-                      : (isDark ? const Color(0xFFE9EDEF) : colorTextBlack),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 
   // ===========================================================================
-  // 3. TOMBOL "CEK SEKARANG!"
+  // CARD 2: DATA PENGUKURAN SEKARANG (INPUT INTERAKTIF SERAGAM)
+  // ===========================================================================
+
+  Widget _buildCurrentMeasurementCard(bool isDark) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+      decoration: BoxDecoration(
+        color: CekStuntingPalette.cardBg(isDark),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark
+              ? const Color(0xFF2563EB).withValues(alpha: 0.45)
+              : const Color(0xFFCCE4FB),
+          width: 1.3,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: CekStuntingPalette.primaryBlue.withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CekStuntingSectionHeader(
+            icon: Icons.monitor_heart_outlined,
+            title: 'Data Pengukuran Sekarang',
+            badgeText: 'Wajib Diisi',
+            accentColor: CekStuntingPalette.primaryBlue,
+            badgeBgColor: isDark
+                ? const Color(0xFF1E3A8A).withValues(alpha: 0.4)
+                : const Color(0xFFEFF6FF),
+            badgeTextColor: isDark
+                ? const Color(0xFF93C5FD)
+                : CekStuntingPalette.primaryBlue,
+            isDark: isDark,
+          ),
+          const SizedBox(height: 16),
+
+          // 7. Berat Badan Sekarang (Input Interaktif)
+          CekStuntingFieldLabel(
+            label: 'Berat Badan Sekarang',
+            isRequired: true,
+            isDark: isDark,
+          ),
+          const SizedBox(height: 6),
+          TextFormField(
+            controller: _beratBadanSekarangController,
+            focusNode: _beratFocusNode,
+            enabled: !_isAnalyzing,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.next,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+            ],
+            onFieldSubmitted: (_) => _tinggiFocusNode.requestFocus(),
+            style: GoogleFonts.lato(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: CekStuntingPalette.textPrimary(isDark),
+            ),
+            decoration: buildCekStuntingInputDecoration(
+              isDark: isDark,
+              hint: 'Contoh: 9.1',
+              prefixIcon: Icons.monitor_weight_outlined,
+              unit: 'kg',
+              isFocused: _beratFocusNode.hasFocus,
+              errorText: _beratError,
+              warningText: _beratWarning,
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // 8. Tinggi Badan Sekarang (Input Interaktif)
+          CekStuntingFieldLabel(
+            label: 'Tinggi Badan Sekarang',
+            isRequired: true,
+            isDark: isDark,
+          ),
+          const SizedBox(height: 6),
+          TextFormField(
+            controller: _tinggiBadanSekarangController,
+            focusNode: _tinggiFocusNode,
+            enabled: !_isAnalyzing,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.done,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+            ],
+            onFieldSubmitted: (_) => FocusScope.of(context).unfocus(),
+            style: GoogleFonts.lato(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: CekStuntingPalette.textPrimary(isDark),
+            ),
+            decoration: buildCekStuntingInputDecoration(
+              isDark: isDark,
+              hint: 'Contoh: 77',
+              prefixIcon: Icons.straighten_rounded,
+              unit: 'cm',
+              isFocused: _tinggiFocusNode.hasFocus,
+              errorText: _tinggiError,
+              warningText: _tinggiWarning,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // 9. Pertanyaan ASI Eksklusif
+          CekStuntingFieldLabel(
+            label:
+                'Apakah hingga saat ini si kecil mendapatkan ASI secara penuh?',
+            isRequired: true,
+            isDark: isDark,
+          ),
+          const SizedBox(height: 8),
+          CekStuntingAsiSelector(
+            value: _isAsiEksklusif,
+            isDark: isDark,
+            errorText: _asiError,
+            onChanged: _isAnalyzing
+                ? null
+                : (val) {
+                    setState(() {
+                      _isAsiEksklusif = val;
+                      _asiError = null;
+                    });
+                  },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMeasurementTipsCard(bool isDark) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0xFF1E3A8A).withValues(alpha: 0.22)
+            : const Color(0xFFEBF5FF),
+        borderRadius: BorderRadius.circular(14),
+        border: isDark
+            ? Border.all(color: const Color(0xFF1E40AF).withValues(alpha: 0.4))
+            : Border.all(color: const Color(0xFFDBEAFE)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.lightbulb_rounded,
+            color: Color(0xFFFFB300),
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Tips Pengukuran Akurat',
+                  style: GoogleFonts.lato(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: isDark
+                        ? const Color(0xFF93C5FD)
+                        : CekStuntingPalette.primaryBlue,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Ukur berat dan tinggi badan si Kecil tanpa alas kaki atau pakaian tebal agar analisis Pego lebih presisi.',
+                  style: GoogleFonts.lato(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: isDark
+                        ? const Color(0xFFD1D7DB)
+                        : const Color(0xFF475569),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // TOMBOL "CEK SEKARANG!"
   // ===========================================================================
 
   Widget _buildCekSekarangButton() {
-    return SizedBox(
+    return Container(
       width: double.infinity,
-      height: 48,
-      child: ElevatedButton(
-        onPressed: _onCekSekarangPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: colorPrimaryBlue,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
+      height: 50,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            CekStuntingPalette.brandBlue,
+            CekStuntingPalette.primaryBlue,
+            CekStuntingPalette.deepBlue,
+          ],
         ),
-        child: Text(
-          'CEK SEKARANG!',
-          style: GoogleFonts.lato(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-            letterSpacing: 0.5,
+        borderRadius: BorderRadius.circular(25),
+        boxShadow: [
+          BoxShadow(
+            color: CekStuntingPalette.primaryBlue.withValues(alpha: 0.32),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(25),
+          onTap: _onCekSekarangPressed,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'CEK SEKARANG!',
+                  style: GoogleFonts.lato(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -919,30 +1057,39 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
   }
 
   // ===========================================================================
-  // 4. FOOTER ILUSTRASI LANDSCAPE
-  // ===========================================================================
-
-  Widget _buildFooterLandscapeIllustration() {
-    return const IllustrationForestFooter(fit: BoxFit.fitWidth);
-  }
-
-  // ===========================================================================
-  // 5. IN-SCAFFOLD RESULT BOTTOM SHEET (Tidak Menutupi Bottom Nav Bar)
+  // IN-SCAFFOLD RESULT BOTTOM SHEET (Tidak Menutupi Bottom Nav Bar)
   // ===========================================================================
 
   Widget _buildInScaffoldResultSheet(bool isDark) {
     final res = _currentResult!;
     final isNormal = res.status == StuntingStatus.normal;
-    final statusColor = isNormal ? const Color(0xFF2E7D32) : colorDangerRed;
+    final statusColor = isNormal
+        ? CekStuntingPalette.tealGreen
+        : CekStuntingPalette.dangerDarkRed;
     final statusBgColor = isNormal
-        ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : const Color(0xFFE8F5E9))
-        : (isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.3) : const Color(0xFFFFEBEE));
+        ? (isDark
+            ? const Color(0xFF064E3B).withValues(alpha: 0.35)
+            : CekStuntingPalette.mintBg)
+        : (isDark
+            ? const Color(0xFF7F1D1D).withValues(alpha: 0.35)
+            : const Color(0xFFFEF2F2));
+
+    final cleanBerat = _beratBadanSekarangController.text.trim().replaceAll(
+      ',',
+      '.',
+    );
+    final cleanTinggi = _tinggiBadanSekarangController.text.trim().replaceAll(
+      ',',
+      '.',
+    );
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A2228) : Colors.white,
+        color: CekStuntingPalette.cardBg(isDark),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: isDark ? const Border(top: BorderSide(color: Color(0xFF2C363D))) : null,
+        border: isDark
+            ? const Border(top: BorderSide(color: Color(0xFF2C363D)))
+            : null,
         boxShadow: const [
           BoxShadow(
             color: Color(0x33000000),
@@ -970,27 +1117,29 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Hasil Analisis Cek Stunting',
-                    style: GoogleFonts.lato(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hasil Analisis Cek Stunting',
+                      style: GoogleFonts.lato(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: CekStuntingPalette.textPrimary(isDark),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Klasifikasi Random Forest & GridSearchCV',
-                    style: GoogleFonts.lato(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: colorPrimaryBlue,
+                    const SizedBox(height: 2),
+                    Text(
+                      'Klasifikasi Random Forest & GridSearchCV',
+                      style: GoogleFonts.lato(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: CekStuntingPalette.primaryBlue,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               IconButton(
                 icon: Icon(
@@ -1012,7 +1161,7 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
             decoration: BoxDecoration(
               color: statusBgColor,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+              border: Border.all(color: statusColor.withValues(alpha: 0.35)),
             ),
             child: Row(
               children: [
@@ -1020,7 +1169,11 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
                   isNormal
                       ? Icons.check_circle_rounded
                       : Icons.warning_amber_rounded,
-                  color: statusColor,
+                  color: isNormal
+                      ? (isDark
+                          ? const Color(0xFF34D399)
+                          : CekStuntingPalette.mintText)
+                      : statusColor,
                   size: 32,
                 ),
                 const SizedBox(width: 12),
@@ -1031,17 +1184,25 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
                       Text(
                         res.statusLabel,
                         style: GoogleFonts.lato(
-                          fontSize: 17,
+                          fontSize: 16.5,
                           fontWeight: FontWeight.bold,
-                          color: statusColor,
+                          color: isNormal
+                              ? (isDark
+                                  ? const Color(0xFF6EE7B7)
+                                  : CekStuntingPalette.mintText)
+                              : (isDark
+                                  ? const Color(0xFFFCA5A5)
+                                  : statusColor),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Akurasi Model: ${(res.confidenceProbability * 100).toStringAsFixed(1)}% | Z-Score (TB/U): ${res.zScoreHeightForAge.toStringAsFixed(2)} SD',
                         style: GoogleFonts.lato(
-                          fontSize: 11,
-                          color: isDark ? const Color(0xFFD1D7DB) : Colors.black87,
+                          fontSize: 11.5,
+                          color: isDark
+                              ? const Color(0xFFD1D7DB)
+                              : Colors.black87,
                         ),
                       ),
                     ],
@@ -1055,30 +1216,43 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
 
           // Ringkasan Info Anak & Umur
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0B1014) : colorReadOnlyBg,
+              color: CekStuntingPalette.readOnlyBg(isDark),
               borderRadius: BorderRadius.circular(12),
-              border: isDark ? Border.all(color: const Color(0xFF2C363D)) : null,
+              border: Border.all(
+                color: CekStuntingPalette.readOnlyBorder(isDark),
+              ),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildSummaryCol('Umur Anak', _calculatedAgeText, isDark),
-                _buildSummaryCol(
-                  'BB Sekarang',
-                  '${_beratBadanSekarangController.text.trim()} kg',
-                  isDark,
+                Expanded(
+                  child: _buildSummaryCol(
+                    'Umur Anak',
+                    _calculatedAgeText,
+                    isDark,
+                  ),
                 ),
-                _buildSummaryCol(
-                  'TB Sekarang',
-                  '${_tinggiBadanSekarangController.text.trim()} cm',
-                  isDark,
+                Expanded(
+                  child: _buildSummaryCol(
+                    'BB Sekarang',
+                    '$cleanBerat kg',
+                    isDark,
+                  ),
                 ),
-                _buildSummaryCol(
-                  'ASI',
-                  _isAsiEksklusif == true ? 'Penuh' : 'Tidak',
-                  isDark,
+                Expanded(
+                  child: _buildSummaryCol(
+                    'TB Sekarang',
+                    '$cleanTinggi cm',
+                    isDark,
+                  ),
+                ),
+                Expanded(
+                  child: _buildSummaryCol(
+                    'ASI',
+                    _isAsiEksklusif == true ? 'Penuh' : 'Tidak',
+                    isDark,
+                  ),
                 ),
               ],
             ),
@@ -1086,7 +1260,7 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
 
           const SizedBox(height: 14),
 
-          // Tombol Aksi: Lihat Hasil Lengkap & Tutup
+          // Tombol Aksi: Tutup & Lihat Hasil Lengkap
           Row(
             children: [
               Expanded(
@@ -1095,7 +1269,7 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     side: BorderSide(
-                      color: isDark ? const Color(0xFF2C363D) : colorBorderGrey,
+                      color: CekStuntingPalette.border(isDark),
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -1106,7 +1280,7 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
                     style: GoogleFonts.lato(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
+                      color: CekStuntingPalette.textPrimary(isDark),
                     ),
                   ),
                 ),
@@ -1124,16 +1298,8 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
                           namaAnak: _namaLengkap,
                           jenisKelamin: _jenisKelamin,
                           usiaDeskripsi: _calculatedAgeText,
-                          beratBadanSekarang: double.parse(
-                            _beratBadanSekarangController.text
-                                .trim()
-                                .replaceAll(',', '.'),
-                          ),
-                          tinggiBadanSekarang: double.parse(
-                            _tinggiBadanSekarangController.text
-                                .trim()
-                                .replaceAll(',', '.'),
-                          ),
+                          beratBadanSekarang: double.parse(cleanBerat),
+                          tinggiBadanSekarang: double.parse(cleanTinggi),
                           isAsiEksklusif: _isAsiEksklusif ?? true,
                           tanggalPemeriksaan: _tanggalCek,
                           tanggalLahir: _tanggalLahir,
@@ -1144,7 +1310,8 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: colorPrimaryBlue,
+                    backgroundColor: CekStuntingPalette.primaryBlue,
+                    elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -1169,27 +1336,33 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
 
   Widget _buildSummaryCol(String title, String val, bool isDark) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           title,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: GoogleFonts.lato(
-            fontSize: 11,
-            color: isDark ? const Color(0xFF8696A0) : Colors.grey.shade600,
+            fontSize: 10.5,
+            color: CekStuntingPalette.textMuted(isDark),
           ),
         ),
         const SizedBox(height: 3),
         Text(
           val,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: GoogleFonts.lato(
-            fontSize: 12,
+            fontSize: 11.5,
             fontWeight: FontWeight.bold,
-            color: isDark ? const Color(0xFFE9EDEF) : colorTextBlack,
+            color: CekStuntingPalette.textPrimary(isDark),
           ),
         ),
       ],
     );
   }
-
 }
 
 // =============================================================================
@@ -1263,7 +1436,8 @@ class StuntingClassifier {
     if (haz < -3.0) {
       status = StuntingStatus.severelyStunted;
       statusLabel = 'Sangat Pendek (Severely Stunted)';
-      desc = 'Pertumbuhan tinggi si Kecil berada di bawah standar deviasi -3 SD WHO. Diperlukan penanganan intensif bersama dokter spesialis anak.';
+      desc =
+          'Pertumbuhan tinggi si Kecil berada di bawah standar deviasi -3 SD WHO. Diperlukan penanganan intensif bersama dokter spesialis anak.';
       recs = [
         'Konsultasikan segera dengan Dokter Spesialis Anak atau Puskesmas setempat.',
         'Evaluasi asupan protein hewani harian (telur, ikan, daging, susu).',
@@ -1273,7 +1447,8 @@ class StuntingClassifier {
     } else if (haz < -2.0) {
       status = StuntingStatus.berisikoStunting;
       statusLabel = 'Berisiko Stunting (Pendek)';
-      desc = 'Tinggi badan si Kecil berada di bawah batas normal (-2 SD WHO). Intervensi gizi dini dapat mengejar ketertinggalan pertumbuhan.';
+      desc =
+          'Tinggi badan si Kecil berada di bawah batas normal (-2 SD WHO). Intervensi gizi dini dapat mengejar ketertinggalan pertumbuhan.';
       recs = [
         'Tingkatkan konsumsi makanan bergizi kaya protein hewani dan zat besi.',
         'Lakukan pemantauan pertumbuhan berkala setiap bulan di Posyandu/Fasyankes.',
@@ -1283,7 +1458,8 @@ class StuntingClassifier {
     } else {
       status = StuntingStatus.normal;
       statusLabel = 'Normal (Pertumbuhan Optimal)';
-      desc = 'Selamat! Pertumbuhan tinggi dan berat badan si Kecil berada dalam batas standar WHO yang sangat baik.';
+      desc =
+          'Selamat! Pertumbuhan tinggi dan berat badan si Kecil berada dalam batas standar WHO yang sangat baik.';
       recs = [
         'Pertahankan pola makan seimbang dengan gizi hewani dan nabati yang cukup.',
         'Lanjutkan stimulasi motorik dan pemantauan tumbuh kembang bulanan.',
