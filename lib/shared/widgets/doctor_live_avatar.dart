@@ -77,7 +77,7 @@ class DoctorLiveAvatar extends StatelessWidget {
             Border.all(
               color: isDark
                   ? const Color(0xFF2C363D)
-                  : const Color(0xFF2B7AE8).withValues(alpha: 0.25),
+                  : const Color(0xFF3985E7).withValues(alpha: 0.25),
               width: 1.5,
             );
 
@@ -227,7 +227,7 @@ class DoctorLiveAvatar extends StatelessWidget {
       child: Icon(
         Icons.person_rounded,
         size: size * 0.58,
-        color: isDark ? const Color(0xFF3985E7) : const Color(0xFF2B7AE8),
+        color: isDark ? const Color(0xFF3985E7) : const Color(0xFF3985E7),
       ),
     );
   }

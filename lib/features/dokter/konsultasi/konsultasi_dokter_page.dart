@@ -816,7 +816,7 @@ class _KonsultasiDokterPageState extends State<KonsultasiDokterPage>
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
-          labelColor: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+          labelColor: isDark ? const Color(0xFF3985E7) : _colorPrimaryBlue,
           unselectedLabelColor: isDark ? const Color(0xFF8696A0) : _colorLabelGrey,
           tabs: [
             Tab(

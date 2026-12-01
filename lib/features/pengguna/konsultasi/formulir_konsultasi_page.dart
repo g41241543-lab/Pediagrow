@@ -711,7 +711,7 @@ class _FormulirKonsultasiPageState extends State<FormulirKonsultasiPage> {
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide(
                         color: _weightError != null
-                            ? const Color(0xFFE53935)
+                            ? const Color(0xFFDC2626)
                             : (isDark ? const Color(0xFF2C363D) : colorBorder),
                       ),
                     ),
@@ -724,7 +724,7 @@ class _FormulirKonsultasiPageState extends State<FormulirKonsultasiPage> {
                     ),
                     errorBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE53935)),
+                      borderSide: const BorderSide(color: Color(0xFFDC2626)),
                     ),
                   ),
                   onChanged: (val) {
@@ -757,7 +757,7 @@ class _FormulirKonsultasiPageState extends State<FormulirKonsultasiPage> {
               _weightError!,
               style: GoogleFonts.lato(
                 fontSize: 12,
-                color: const Color(0xFFE53935),
+                color: const Color(0xFFDC2626),
               ),
             ),
           ],
@@ -855,7 +855,7 @@ class _FormulirKonsultasiPageState extends State<FormulirKonsultasiPage> {
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide(
                         color: _heightError != null
-                            ? const Color(0xFFE53935)
+                            ? const Color(0xFFDC2626)
                             : (isDark ? const Color(0xFF2C363D) : colorBorder),
                       ),
                     ),
@@ -868,7 +868,7 @@ class _FormulirKonsultasiPageState extends State<FormulirKonsultasiPage> {
                     ),
                     errorBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE53935)),
+                      borderSide: const BorderSide(color: Color(0xFFDC2626)),
                     ),
                   ),
                   onChanged: (val) {
@@ -901,7 +901,7 @@ class _FormulirKonsultasiPageState extends State<FormulirKonsultasiPage> {
               _heightError!,
               style: GoogleFonts.lato(
                 fontSize: 12,
-                color: const Color(0xFFE53935),
+                color: const Color(0xFFDC2626),
               ),
             ),
           ],
@@ -991,7 +991,7 @@ class _FormulirKonsultasiPageState extends State<FormulirKonsultasiPage> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: _complaintError != null
-                    ? const Color(0xFFE53935)
+                    ? const Color(0xFFDC2626)
                     : (isDark ? const Color(0xFF2C363D) : colorBorder),
               ),
             ),
@@ -1043,7 +1043,7 @@ class _FormulirKonsultasiPageState extends State<FormulirKonsultasiPage> {
               _complaintError!,
               style: GoogleFonts.lato(
                 fontSize: 12,
-                color: const Color(0xFFE53935),
+                color: const Color(0xFFDC2626),
               ),
             ),
           ],

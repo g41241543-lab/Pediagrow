@@ -72,7 +72,7 @@ class FasyankesCardItem extends StatelessWidget {
     final colorTitle = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF111827);
     final colorSubtitle = isDark ? const Color(0xFF8696A0) : const Color(0xFF6B7280);
     const colorStar = Color(0xFFFBBF24);
-    const colorPrimaryBlue = Color(0xFF2B7AE8);
+    const colorPrimaryBlue = Color(0xFF3985E7);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
@@ -397,7 +397,7 @@ class FasyankesCardItem extends StatelessWidget {
       child: const Center(
         child: Icon(
           Icons.local_hospital_rounded,
-          color: Color(0xFF2B7AE8),
+          color: Color(0xFF3985E7),
           size: 26,
         ),
       ),

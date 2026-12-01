@@ -563,7 +563,7 @@ class _EditSoalPermainanPageState extends State<EditSoalPermainanPage> {
           color: isSelected ? activeBg : inactiveBg,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2B7AE8) : inactiveBorder,
+            color: isSelected ? const Color(0xFF3985E7) : inactiveBorder,
             width: isSelected ? 1.8 : 1,
           ),
         ),
@@ -576,7 +576,7 @@ class _EditSoalPermainanPageState extends State<EditSoalPermainanPage> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? const Color(0xFF2B7AE8) : inactiveRadioBorder,
+                  color: isSelected ? const Color(0xFF3985E7) : inactiveRadioBorder,
                   width: 1.5,
                 ),
                 color: radioCircleBg,
@@ -588,7 +588,7 @@ class _EditSoalPermainanPageState extends State<EditSoalPermainanPage> {
                         height: 9,
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Color(0xFF2B7AE8),
+                          color: Color(0xFF3985E7),
                         ),
                       ),
                     )
@@ -600,7 +600,7 @@ class _EditSoalPermainanPageState extends State<EditSoalPermainanPage> {
               style: GoogleFonts.lato(
                 fontSize: 14,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? const Color(0xFF2B7AE8) : _textBlack,
+                color: isSelected ? const Color(0xFF3985E7) : _textBlack,
               ),
             ),
           ],
@@ -780,10 +780,10 @@ class _EditSoalPermainanPageState extends State<EditSoalPermainanPage> {
             child: ElevatedButton(
               onPressed: _isSaving ? null : _simpan,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2B7AE8),
+                backgroundColor: const Color(0xFF3985E7),
                 foregroundColor: Colors.white,
                 disabledBackgroundColor:
-                    const Color(0xFF2B7AE8).withValues(alpha: 0.6),
+                    const Color(0xFF3985E7).withValues(alpha: 0.6),
                 elevation: 2,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),

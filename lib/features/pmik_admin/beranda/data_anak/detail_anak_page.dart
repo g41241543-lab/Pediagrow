@@ -47,7 +47,7 @@ class DetailAnakPage extends StatefulWidget {
 }
 
 class _DetailAnakPageState extends State<DetailAnakPage> {
-  static const Color _colorPrimaryBlue = Color(0xFF2B7AE8);
+  static const Color _colorPrimaryBlue = Color(0xFF3985E7);
   static const Color _colorButtonBg = Color(0xFFEBF5FF);
   // ignore: unused_field
   static const Color _colorTableBorder = Color(0xFFE9EDEF);

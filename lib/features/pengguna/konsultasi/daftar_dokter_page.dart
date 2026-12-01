@@ -322,7 +322,7 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
           fontSize: 14,
           fontWeight: FontWeight.w500,
         ),
-        labelColor: isDark ? const Color(0xFFE9EDEF) : _colorTextBlack,
+        labelColor: isDark ? const Color(0xFF3985E7) : _colorPrimaryBlue,
         unselectedLabelColor: isDark
             ? const Color(0xFF8696A0)
             : _colorLabelGrey,
@@ -862,8 +862,8 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
         textColor = const Color(0xFF059669);
         break;
       case DoctorBadgeType.tersediaBesok:
-        dotColor = const Color(0xFF3B82F6); // biru
-        textColor = const Color(0xFF2563EB);
+        dotColor = const Color(0xFF3985E7); // biru primer
+        textColor = const Color(0xFF3985E7);
         break;
       case DoctorBadgeType.jadwalTerdekat:
         dotColor = const Color(0xFFF59E0B); // kuning/amber
@@ -1150,7 +1150,7 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
                                 fontWeight: FontWeight.bold,
                                 color: isFemale
                                     ? const Color(0xFFDB2777)
-                                    : const Color(0xFF2563EB),
+                                    : const Color(0xFF3985E7),
                               ),
                             ),
                           ),
@@ -1469,7 +1469,7 @@ class _DaftarDokterPageState extends State<DaftarDokterPage>
                                 fontWeight: FontWeight.bold,
                                 color: isFemale
                                     ? const Color(0xFFDB2777)
-                                    : const Color(0xFF2563EB),
+                                    : const Color(0xFF3985E7),
                               ),
                             ),
                           ),

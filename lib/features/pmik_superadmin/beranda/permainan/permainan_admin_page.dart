@@ -231,41 +231,12 @@ class _PermainanAdminPageState extends State<PermainanAdminPage>
 
   /// Dialog saat admin mencoba menghapus padahal bank soal sudah sisa 10
   void _tampilkanDialogPeringatanMinimum() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: _cardBg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Tidak Dapat Dihapus',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.lato(
-            fontWeight: FontWeight.bold,
-            color: _textBlack,
-          ),
-        ),
-        content: Text(
-          'Bank soal tidak dapat dikurangi lagi karena jumlah soal saat ini adalah 10.\n\nSatu sesi kuis anak di role User membutuhkan tepat 10 soal unik. Silakan tambahkan soal baru terlebih dahulu sebelum menghapus soal ini.',
-          style: GoogleFonts.lato(
-            fontSize: 14,
-            color: _textGrey,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2B7AE8),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: const Text('Mengerti'),
-          ),
-        ],
-      ),
+    PediaConfirmDialog.showInfo(
+      context,
+      title: 'Tidak Dapat Dihapus',
+      message: 'Bank soal minimal harus berisi 10 soal untuk kebutuhan kuis anak. Silakan tambahkan soal baru sebelum menghapus soal ini.',
+      buttonText: 'Mengerti',
+      buttonColor: const Color(0xFF3985E7),
     );
   }
 
@@ -507,7 +478,7 @@ class _PermainanAdminPageState extends State<PermainanAdminPage>
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2B7AE8),
+                backgroundColor: const Color(0xFF3985E7),
                 foregroundColor: Colors.white,
                 elevation: 2,
                 shape: RoundedRectangleBorder(
@@ -612,7 +583,7 @@ class _PermainanAdminPageState extends State<PermainanAdminPage>
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF2B7AE8).withValues(alpha: 0.12),
+                          color: const Color(0xFF3985E7).withValues(alpha: 0.12),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
@@ -622,7 +593,7 @@ class _PermainanAdminPageState extends State<PermainanAdminPage>
                     child: const Icon(
                       Icons.psychology_rounded,
                       size: 48,
-                      color: Color(0xFF2B7AE8),
+                      color: Color(0xFF3985E7),
                     ),
                   ),
                   Positioned(
@@ -711,7 +682,7 @@ class _PermainanAdminPageState extends State<PermainanAdminPage>
                         size: 14,
                         color: _isDark
                             ? const Color(0xFF60A5FA)
-                            : const Color(0xFF2B7AE8),
+                            : const Color(0xFF3985E7),
                       ),
                       const SizedBox(width: 5),
                       Text(
@@ -721,7 +692,7 @@ class _PermainanAdminPageState extends State<PermainanAdminPage>
                           fontWeight: FontWeight.bold,
                           color: _isDark
                               ? const Color(0xFF60A5FA)
-                              : const Color(0xFF2B7AE8),
+                              : const Color(0xFF3985E7),
                         ),
                       ),
                     ],

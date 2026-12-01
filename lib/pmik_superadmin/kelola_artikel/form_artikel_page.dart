@@ -578,7 +578,7 @@ Referensi: Kemenkes RI, 2022''';
                             _judulError!,
                             style: GoogleFonts.lato(
                               fontSize: 12.0,
-                              color: const Color(0xFFE53935),
+                              color: const Color(0xFFDC2626),
                             ),
                           ),
                         ),
@@ -630,7 +630,7 @@ Referensi: Kemenkes RI, 2022''';
                           const Text(
                             '*',
                             style: TextStyle(
-                              color: Color(0xFFE53935),
+                              color: Color(0xFFDC2626),
                               fontWeight: FontWeight.bold,
                               fontSize: 14.0,
                             ),
@@ -658,7 +658,7 @@ Referensi: Kemenkes RI, 2022''';
                             _isiError!,
                             style: GoogleFonts.lato(
                               fontSize: 12.0,
-                              color: const Color(0xFFE53935),
+                              color: const Color(0xFFDC2626),
                             ),
                           ),
                         ),
@@ -820,7 +820,7 @@ Referensi: Kemenkes RI, 2022''';
     return DashedBorderContainer(
       radius: 10.0,
       height: 48.0,
-      color: hasError ? const Color(0xFFE53935) : _borderColor,
+      color: hasError ? const Color(0xFFDC2626) : _borderColor,
       backgroundColor: _isDark ? const Color(0xFF1A2228) : Colors.transparent,
       strokeWidth: 1.0,
       dashWidth: 5.0,
@@ -859,7 +859,7 @@ Referensi: Kemenkes RI, 2022''';
   }) {
     return DashedBorderContainer(
       radius: 12.0,
-      color: hasError ? const Color(0xFFE53935) : _colorDarkGray,
+      color: hasError ? const Color(0xFFDC2626) : _colorDarkGray,
       strokeWidth: 1.0,
       dashWidth: 5.0,
       dashSpace: 3.5,

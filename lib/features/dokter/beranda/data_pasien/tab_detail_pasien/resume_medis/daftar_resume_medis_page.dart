@@ -98,7 +98,7 @@ class _DaftarResumeMedisPageState extends State<DaftarResumeMedisPage>
                         !snapshot.hasData) {
                       return const Center(
                         child: CircularProgressIndicator(
-                          color: Color(0xFF2B7AE8),
+                          color: Color(0xFF3985E7),
                         ),
                       );
                     }
@@ -294,7 +294,7 @@ class _DaftarResumeMedisPageState extends State<DaftarResumeMedisPage>
         size: 52,
         shape: BoxShape.circle,
         border: Border.all(
-          color: const Color(0xFF2B7AE8).withValues(alpha: 0.25),
+          color: const Color(0xFF3985E7).withValues(alpha: 0.25),
           width: 1.5,
         ),
       ),
@@ -342,7 +342,7 @@ class _ResumeCardItemState extends State<_ResumeCardItem> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF2B7AE8);
+    const primaryBlue = Color(0xFF3985E7);
     final resume = widget.resume;
 
     // Latar belakang card: berubah menjadi biru muda lembut saat disentuh/di-hover
@@ -578,7 +578,7 @@ class _ResumeCardItemState extends State<_ResumeCardItem> {
                                     Icons.delete_outline_rounded,
                                     color: isDark
                                         ? const Color(0xFFF87171)
-                                        : const Color(0xFFE53935),
+                                        : const Color(0xFFDC2626),
                                     size: 18.0,
                                   ),
                                 ),

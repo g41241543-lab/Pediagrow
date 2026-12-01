@@ -176,7 +176,7 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
           '$label berhasil disalin ke clipboard',
           style: GoogleFonts.lato(fontSize: 13),
         ),
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: const Color(0xFF3985E7),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
@@ -380,7 +380,7 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
                 'Status pembayaran: Menunggu pembayaran (pending).',
                 style: GoogleFonts.lato(fontSize: 13),
               ),
-              backgroundColor: const Color(0xFF1E293B),
+              backgroundColor: const Color(0xFF3985E7),
               behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 2),
             ),
@@ -880,66 +880,17 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
         return;
       }
 
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            'Pembayaran Masih Pending',
-            style: GoogleFonts.lato(fontWeight: FontWeight.bold),
-          ),
-          content: Text(
-            'Jadwal konsultasi Anda disimpan dengan status Pending hingga batas waktu pembayaran berakhir. Anda dapat melanjutkannya dari menu Jadwal Konsultasi.',
-            style: GoogleFonts.lato(fontSize: 13.5, height: 1.4),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                Navigator.of(ctx).pop();
-                await _cancelActiveOrder();
-              },
-              child: Text(
-                'Batalkan Pesanan',
-                style: GoogleFonts.lato(
-                  color: const Color(0xFFEF4444),
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                _navigateToJadwalKonsultasiTab();
-              },
-              child: Text(
-                'Ke Jadwal Konsultasi',
-                style: GoogleFonts.lato(
-                  color: _colorPrimaryBlue,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _colorPrimaryBlue,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: Text(
-                'Lanjutkan Bayar',
-                style: GoogleFonts.lato(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
+      PediaConfirmDialog.show(
+        context,
+        title: 'Pembayaran Masih Pending',
+        message: 'Jadwal konsultasi Anda tersimpan sebagai Pending. Batalkan pesanan ini atau buka jadwal konsultasi?',
+        cancelText: 'Ke Jadwal',
+        confirmText: 'Batalkan',
+        confirmColor: const Color(0xFFDC2626),
+        onCancel: _navigateToJadwalKonsultasiTab,
+        onConfirm: () async {
+          await _cancelActiveOrder();
+        },
       );
       return;
     }
@@ -948,8 +899,7 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
     PediaConfirmDialog.show(
       context,
       title: 'Batalkan Pembayaran',
-      message:
-          'Jadwal konsultasi belum tersimpan. Apakah Anda yakin ingin membatalkan?',
+      message: 'Jadwal konsultasi belum tersimpan. Apakah Anda yakin ingin membatalkan?',
       cancelText: 'Batal',
       confirmText: 'Batalkan',
       onConfirm: () {
@@ -1172,7 +1122,10 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
                 child: Text(
                   'Jasa Konsultasi Dokter (30 Menit)',
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.lato(fontSize: 12.5, color: _colorLabelGrey),
+                  style: GoogleFonts.lato(
+                    fontSize: 12.5,
+                    color: _colorLabelGrey,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1194,7 +1147,10 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
                 child: Text(
                   'Biaya Layanan Aplikasi',
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.lato(fontSize: 12.5, color: _colorLabelGrey),
+                  style: GoogleFonts.lato(
+                    fontSize: 12.5,
+                    color: _colorLabelGrey,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1424,10 +1380,8 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
                 ),
                 if (_lastRedirectUrl != null) ...[
                   OutlinedButton.icon(
-                    onPressed: () => _copyToClipboard(
-                      _lastRedirectUrl!,
-                      'Link Pembayaran',
-                    ),
+                    onPressed: () =>
+                        _copyToClipboard(_lastRedirectUrl!, 'Link Pembayaran'),
                     icon: const Icon(Icons.link_rounded, size: 14),
                     label: Text(
                       'Salin Link Bayar',

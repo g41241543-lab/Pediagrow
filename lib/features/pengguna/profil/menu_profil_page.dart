@@ -654,7 +654,7 @@ class _MenuProfilPageState extends State<MenuProfilPage> {
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final itemTextColor = isRed
-        ? const Color(0xFFE53935)
+        ? const Color(0xFFDC2626)
         : (isDark ? const Color(0xFFE9EDEF) : const Color(0xFF000000));
     final itemDividerColor = isDark ? const Color(0xFF2C363D) : const Color(0xFFE9EDEF);
 

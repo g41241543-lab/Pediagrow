@@ -34,7 +34,7 @@ class BookingKonsultasiPage extends StatefulWidget {
 }
 
 class _BookingKonsultasiPageState extends State<BookingKonsultasiPage> {
-  static const Color _kPrimaryBlue = Color(0xFF2B7AE8);
+  static const Color _kPrimaryBlue = Color(0xFF3985E7);
   static const Color _kTealAccent = Color(0xFF3CC3A6);
   static const Color _kTextDark = Color(0xFF1A2228);
   static const Color _kTextMuted = Color(0xFF667781);

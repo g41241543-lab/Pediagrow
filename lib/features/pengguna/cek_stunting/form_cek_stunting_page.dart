@@ -307,7 +307,7 @@ class _FormCekStuntingPageState extends State<FormCekStuntingPage>
             'Data otomatis mengikuti profil anak yang dipilih.',
             style: GoogleFonts.lato(fontSize: 13, color: Colors.white),
           ),
-          backgroundColor: const Color(0xFF1E293B),
+          backgroundColor: const Color(0xFF3985E7),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
           shape: RoundedRectangleBorder(

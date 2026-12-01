@@ -489,7 +489,7 @@ class _EditResepMpasiPageState extends State<EditResepMpasiPage> {
                           _judulError!,
                           style: GoogleFonts.lato(
                             fontSize: 12.0,
-                            color: const Color(0xFFE53935),
+                            color: const Color(0xFFDC2626),
                           ),
                         ),
                       ),
@@ -655,7 +655,7 @@ class _EditResepMpasiPageState extends State<EditResepMpasiPage> {
     return _DashedBorderContainer(
       radius: 10.0,
       height: 48.0,
-      color: hasError ? const Color(0xFFE53935) : _dashedBorderColor,
+      color: hasError ? const Color(0xFFDC2626) : _dashedBorderColor,
       strokeWidth: 1.0,
       dashWidth: 5.0,
       dashSpace: 3.5,

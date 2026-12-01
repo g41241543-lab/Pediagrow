@@ -118,7 +118,7 @@ class _RegisterPageState extends State<RegisterPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(result.errorMessage ?? 'Gagal mendaftar.'),
-          backgroundColor: const Color(0xFFB13535),
+          backgroundColor: const Color(0xFFDC2626),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -779,7 +779,7 @@ class _RegisterPageState extends State<RegisterPage> {
               style: GoogleFonts.lato(
                 fontSize: 16,
                 fontWeight: FontWeight.normal,
-                color: const Color(0xFFB13535),
+                color: const Color(0xFFDC2626),
               ),
             ),
           ],
@@ -792,7 +792,7 @@ class _RegisterPageState extends State<RegisterPage> {
   /// - Bentuk: Kotak (OutlineInputBorder) dengan radius 10dp
   /// - Normal: border abu-abu (#CBD5E1 / #2C363D di dark mode)
   /// - Fokus: border biru (#3985E7)
-  /// - Error: border merah (#B13535) + pesan error #B13535
+  /// - Error: border merah (#DC2626) + pesan error #DC2626
   InputDecoration _buildInputDecoration({
     required String hintText,
     required bool isDark,
@@ -827,18 +827,18 @@ class _RegisterPageState extends State<RegisterPage> {
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Color(0xFF3985E7), width: 1.5),
       ),
-      // Border saat error (merah #B13535)
+      // Border saat error (merah #DC2626)
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFB13535), width: 1.5),
+        borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.5),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFB13535), width: 2.0),
+        borderSide: const BorderSide(color: Color(0xFFDC2626), width: 2.0),
       ),
-      // Pesan error di bawah dengan warna #B13535
+      // Pesan error di bawah dengan warna #DC2626
       errorStyle: GoogleFonts.lato(
-        color: const Color(0xFFB13535),
+        color: const Color(0xFFDC2626),
         fontSize: 13,
         height: 1.25,
       ),

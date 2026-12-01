@@ -42,10 +42,10 @@ class ProsesCekStuntingPage extends StatefulWidget {
 class _ProsesCekStuntingPageState extends State<ProsesCekStuntingPage>
     with TickerProviderStateMixin {
   // Konstanta Warna & Desain PediaGrow
-  static const Color colorPrimaryBlue = Color(0xFF3B82F6);
+  static const Color colorPrimaryBlue = Color(0xFF3985E7);
   static const Color colorPastelButton = Color(0xFFCCE2FC);
   static const Color colorButtonText = Colors.white;
-  static const Color colorDangerRed = Color(0xFFB13535);
+  static const Color colorDangerRed = Color(0xFFDC2626);
   static const Color colorMintBg = Color(0xFFE6FAF4);
   static const Color colorMintBorder = Color(0xFF38D5B1);
   static const Color colorMintText = Color(0xFF0F766E);
@@ -963,10 +963,10 @@ class _ProsesCekStuntingPageState extends State<ProsesCekStuntingPage>
   Widget _buildResultBottomSheetContent(bool isDark) {
     final res = _predictionResult!;
     final isNormal = res.status == StuntingStatusCategory.normal;
-    final statusColor = isNormal ? const Color(0xFF2E7D32) : colorDangerRed;
+    final statusColor = isNormal ? const Color(0xFF16A34A) : colorDangerRed;
     final statusBgColor = isNormal
-        ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : const Color(0xFFE8F5E9))
-        : (isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.3) : const Color(0xFFFFEBEE));
+        ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : const Color(0xFFECFDF5))
+        : (isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.3) : const Color(0xFFFEF2F2));
 
     return Container(
       width: double.infinity,

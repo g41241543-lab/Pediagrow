@@ -81,13 +81,13 @@ class _DaftarPenggunaPageState extends State<DaftarPenggunaPage> {
 
 
 
-  static const Color _colorPrimaryBlue = Color(0xFF2B7AE8);
+  static const Color _colorPrimaryBlue = Color(0xFF3985E7);
 
   static const Color _colorTextBlack = Color(0xFF000000);
 
   static const Color _colorSubtitleGrey = Color(0xFF8696A0);
 
-  static const Color _colorCardBorder = Color(0xFF2B7AE8);
+  static const Color _colorCardBorder = Color(0xFF3985E7);
 
   static const Color _colorSearchBarBg = Color(0xFFE9EDEF);
 
@@ -1471,7 +1471,7 @@ class _DaftarPenggunaPageState extends State<DaftarPenggunaPage> {
 
               Icons.error_outline_rounded,
 
-              color: Color(0xFFE53935),
+              color: Color(0xFFDC2626),
 
               size: 48,
 

@@ -22,7 +22,7 @@ class PdfPreviewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark ? const Color(0xFF0B1014) : const Color(0xFFF8FAFC);
+    final scaffoldBg = isDark ? const Color(0xFF0B1014) : Colors.white;
     final appbarBg = isDark ? const Color(0xFF1A2228) : Colors.white;
     final textPrimary = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A202C);
 

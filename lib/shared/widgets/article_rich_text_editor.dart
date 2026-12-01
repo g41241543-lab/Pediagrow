@@ -468,7 +468,7 @@ class _ArticleRichTextEditorState extends State<ArticleRichTextEditor> {
     final editorBg = isDark ? const Color(0xFF1A2228) : Colors.white;
     final toolbarBg = isDark ? const Color(0xFF242E35) : const Color(0xFFFAFAFA);
     final borderColor = widget.hasError
-        ? const Color(0xFFE53935)
+        ? const Color(0xFFDC2626)
         : isDark
             ? const Color(0xFF334155)
             : const Color(0xFFD1D5DB);

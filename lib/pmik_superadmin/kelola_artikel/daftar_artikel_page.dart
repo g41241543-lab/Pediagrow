@@ -1178,7 +1178,7 @@ class _DaftarArtikelPageState extends State<DaftarArtikelPage> {
 
                                   Icons.delete_outline_rounded,
 
-                                  color: Color(0xFFE53935),
+                                  color: Color(0xFFDC2626),
 
                                   size: 18.0,
 
@@ -1580,7 +1580,7 @@ class _DaftarArtikelPageState extends State<DaftarArtikelPage> {
 
               size: 52.0,
 
-              color: Color(0xFFE53935),
+              color: Color(0xFFDC2626),
 
             ),
 

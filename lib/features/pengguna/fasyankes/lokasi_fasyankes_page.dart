@@ -207,7 +207,7 @@ class _LokasiFasyankesPageState extends State<LokasiFasyankesPage> {
               ),
             ],
           ),
-          backgroundColor: const Color(0xFF2B7AE8),
+          backgroundColor: const Color(0xFF3985E7),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
         ),
@@ -221,7 +221,7 @@ class _LokasiFasyankesPageState extends State<LokasiFasyankesPage> {
         content: const Text('Layanan lokasi (GPS) HP Anda belum aktif.'),
         action: SnackBarAction(
           label: 'Nyalakan',
-          textColor: Colors.amber,
+          textColor: const Color(0xFF3985E7),
           onPressed: () => _service.openLocationSettings(),
         ),
         behavior: SnackBarBehavior.floating,
@@ -236,7 +236,7 @@ class _LokasiFasyankesPageState extends State<LokasiFasyankesPage> {
         content: const Text('Izin akses lokasi diperlukan untuk menentukan fasyankes terdekat.'),
         action: SnackBarAction(
           label: 'Buka Pengaturan',
-          textColor: Colors.amber,
+          textColor: const Color(0xFF3985E7),
           onPressed: () => _service.openAppSettings(),
         ),
         behavior: SnackBarBehavior.floating,
@@ -636,7 +636,7 @@ class _LokasiFasyankesPageState extends State<LokasiFasyankesPage> {
             height: 12,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: Color(0xFF2B7AE8),
+              color: Color(0xFF3985E7),
             ),
           ),
           const SizedBox(width: 8),
@@ -662,7 +662,7 @@ class _LokasiFasyankesPageState extends State<LokasiFasyankesPage> {
         padding: EdgeInsets.symmetric(vertical: 40),
         child: Center(
           child: CircularProgressIndicator(
-            color: Color(0xFF2B7AE8),
+            color: Color(0xFF3985E7),
             strokeWidth: 2.8,
           ),
         ),
@@ -695,7 +695,7 @@ class _LokasiFasyankesPageState extends State<LokasiFasyankesPage> {
               ElevatedButton(
                 onPressed: () => _loadFasyankes(),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2B7AE8),
+                  backgroundColor: const Color(0xFF3985E7),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),

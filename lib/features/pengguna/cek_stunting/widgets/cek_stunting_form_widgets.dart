@@ -14,13 +14,13 @@ class CekStuntingPalette {
 
   static const Color primaryBlue = Color(0xFF3985E7);
   static const Color brandBlue = Color(0xFF4B83D6);
-  static const Color deepBlue = Color(0xFF2563EB);
+  static const Color deepBlue = Color(0xFF3985E7);
   static const Color tealGreen = Color(0xFF3CC3A6);
   static const Color mintBg = Color(0xFFE6FAF4);
   static const Color mintBorder = Color(0xFF38D5B1);
   static const Color mintText = Color(0xFF0F766E);
   static const Color dangerRed = Color(0xFFEF4444);
-  static const Color dangerDarkRed = Color(0xFFB13535);
+  static const Color dangerDarkRed = Color(0xFFDC2626);
   static const Color warningAmber = Color(0xFFF59E0B);
   static const Color warningText = Color(0xFFD97706);
 

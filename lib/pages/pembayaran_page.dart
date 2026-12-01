@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import '../shared/widgets/pedia_confirm_dialog.dart';
 
 /// Halaman WebView untuk menampilkan antarmuka pembayaran Midtrans Snap.
 ///
@@ -86,42 +87,13 @@ class _PembayaranPageState extends State<PembayaranPage> {
   }
 
   Future<bool> _confirmExit() async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Tutup Pembayaran?',
-          style: GoogleFonts.lato(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
-        content: Text(
-          'Jika Anda sudah melakukan pembayaran (misalnya via QRIS atau Transfer Bank), status transaksi akan dicek secara otomatis di halaman berikutnya.',
-          style: GoogleFonts.lato(fontSize: 13, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              'Lanjutkan Bayar',
-              style: GoogleFonts.lato(color: Colors.grey[700]),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF3985E7),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: Text(
-              'Sudah Bayar / Tutup',
-              style: GoogleFonts.lato(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+    final result = await PediaConfirmDialog.show(
+      context,
+      title: 'Tutup Pembayaran?',
+      message: 'Status transaksi Anda akan diperbarui setelah halaman ini ditutup.',
+      cancelText: 'Lanjutkan',
+      confirmText: 'Tutup',
+      confirmColor: const Color(0xFF3985E7),
     );
     return result ?? false;
   }
@@ -185,7 +157,7 @@ class _PembayaranPageState extends State<PembayaranPage> {
                       'Link Snap pembayaran berhasil disalin!',
                       style: GoogleFonts.lato(fontSize: 13),
                     ),
-                    backgroundColor: const Color(0xFF1E293B),
+                    backgroundColor: const Color(0xFF3985E7),
                     behavior: SnackBarBehavior.floating,
                     duration: const Duration(seconds: 2),
                   ),

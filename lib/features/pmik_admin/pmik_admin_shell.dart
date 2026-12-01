@@ -100,7 +100,10 @@ class _PmikAdminShellState extends State<PmikAdminShell> {
           children: [
             _buildLazyTab(0, const BerandaPmikPage(inShell: true)),
             _buildLazyTab(1, const KonsultasiPmikAdminPage(inShell: true)),
-            _buildLazyTab(2, const DaftarRiwayatKonsultasiAdminPage(inShell: true)),
+            _buildLazyTab(
+              2,
+              const DaftarRiwayatKonsultasiAdminPage(inShell: true),
+            ),
             _buildLazyTab(3, const ProfilPmikPage(inShell: true)),
           ],
         ),

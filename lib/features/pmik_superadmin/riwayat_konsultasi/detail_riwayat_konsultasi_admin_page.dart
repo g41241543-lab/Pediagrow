@@ -687,7 +687,7 @@ class _InteractiveDetailCardState extends State<_InteractiveDetailCard> {
   bool get _isActive => _isHovered || _isPressed;
 
   // Warna aksen konsisten dengan kartu RiwayatConsultationCard (#2B7AE8 dan #BFDBFE)
-  static const Color _primaryBlue = Color(0xFF2B7AE8);
+  static const Color _primaryBlue = Color(0xFF3985E7);
 
   @override
   Widget build(BuildContext context) {

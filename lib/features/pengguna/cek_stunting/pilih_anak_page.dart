@@ -542,7 +542,7 @@ class _PilihAnakPageState extends State<PilihAnakPage>
                                             : const Color(0xFFC53030))
                                       : (isDark
                                             ? const Color(0xFF60A5FA)
-                                            : const Color(0xFF2B7AE8)),
+                                            : const Color(0xFF3985E7)),
                                 ),
                               ),
                             );

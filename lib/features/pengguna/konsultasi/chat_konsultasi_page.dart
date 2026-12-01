@@ -24,6 +24,7 @@ import '../../../shared/widgets/pesan_cepat_widget.dart';
 import 'konfirmasi_selesai_dialog.dart';
 import 'konsultasi_selesai_dialog.dart';
 import '../../../shared/widgets/pedia_banner.dart';
+import '../../../shared/widgets/pedia_confirm_dialog.dart';
 
 /// Halaman Chat Konsultasi Dokter PediaGrow.
 ///
@@ -874,100 +875,34 @@ class _ChatKonsultasiPageState extends State<ChatKonsultasiPage>
     if (booking != null) {
       BookingService().updateBookingStatus(booking.id, 'Selesai');
     }
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showDialog(
-      context: context,
+    PediaConfirmDialog.showInfo(
+      context,
+      title: 'Waktu Konsultasi Berakhir',
+      message: 'Waktu sesi konsultasi telah habis. Ruang chat ini ditutup secara otomatis.',
+      buttonText: 'Mengerti',
+      buttonColor: const Color(0xFF3985E7),
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF1A2228) : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Waktu Konsultasi Berakhir',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A2228),
-          ),
-        ),
-        content: Text(
-          'Waktu sesi konsultasi telah habis. Ruang chat ini ditutup secara otomatis.',
-          style: TextStyle(
-            fontSize: 13.5,
-            height: 1.4,
-            color: isDark ? const Color(0xFF8696A0) : const Color(0xFF667781),
-          ),
-        ),
-        actions: [
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2B7AE8),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              if (mounted) Navigator.of(context).pop();
-            },
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
+    ).then((_) {
+      if (mounted) Navigator.of(context).pop();
+    });
   }
 
   /// Dipanggil segera saat masuk ke chat room namun booking sudah expired
   void _handleAlreadyExpired() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final isDark = Theme.of(context).brightness == Brightness.dark;
 
-      showDialog(
-        context: context,
+      PediaConfirmDialog.showInfo(
+        context,
+        title: 'Sesi Tidak Tersedia',
+        message: 'Waktu sesi konsultasi ini telah berakhir. Ruang chat tidak dapat dibuka lagi.',
+        buttonText: 'Mengerti',
+        buttonColor: const Color(0xFF3985E7),
         barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: isDark ? const Color(0xFF1A2228) : Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            'Sesi Tidak Tersedia',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF1A2228),
-            ),
-          ),
-          content: Text(
-            'Waktu sesi konsultasi ini telah berakhir. Ruang chat tidak dapat dibuka lagi.',
-            style: TextStyle(
-              fontSize: 13.5,
-              height: 1.4,
-              color: isDark ? const Color(0xFF8696A0) : const Color(0xFF667781),
-            ),
-          ),
-          actions: [
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isDark
-                    ? const Color(0xFF2C363D)
-                    : const Color(0xFF667781),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                if (mounted) Navigator.of(context).pop();
-              },
-              child: const Text('Kembali'),
-            ),
-          ],
-        ),
-      );
+      ).then((_) {
+        if (mounted) Navigator.of(context).pop();
+      });
     });
   }
 

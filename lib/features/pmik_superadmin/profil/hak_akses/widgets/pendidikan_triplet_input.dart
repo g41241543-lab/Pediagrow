@@ -466,7 +466,7 @@ class _SearchPickerSheetState extends State<_SearchPickerSheet> {
                 color: customBannerBg,
                 child: Row(
                   children: [
-                    const Icon(Icons.add_circle_outline_rounded, size: 18, color: Color(0xFF2B7AE8)),
+                    const Icon(Icons.add_circle_outline_rounded, size: 18, color: Color(0xFF3985E7)),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -474,7 +474,7 @@ class _SearchPickerSheetState extends State<_SearchPickerSheet> {
                         style: GoogleFonts.lato(
                           fontSize: 13.5,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF2B7AE8),
+                          color: const Color(0xFF3985E7),
                         ),
                       ),
                     ),
@@ -512,11 +512,11 @@ class _SearchPickerSheetState extends State<_SearchPickerSheet> {
                           style: GoogleFonts.lato(
                             fontSize: 13.5,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                            color: isSelected ? const Color(0xFF2B7AE8) : itemTextColor,
+                            color: isSelected ? const Color(0xFF3985E7) : itemTextColor,
                           ),
                         ),
                         trailing: isSelected
-                            ? const Icon(Icons.check_rounded, color: Color(0xFF2B7AE8), size: 18)
+                            ? const Icon(Icons.check_rounded, color: Color(0xFF3985E7), size: 18)
                             : null,
                         onTap: () {
                           widget.onSelected(item);

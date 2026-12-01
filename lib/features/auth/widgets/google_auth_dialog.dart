@@ -32,34 +32,16 @@ void showGoogleAuthErrorDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
       contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      title: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF3B1818) : const Color(0xFFFEF2F2),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.warning_amber_rounded,
-              color: Color(0xFFDC2626),
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              statusCode == 10
-                  ? 'Konfigurasi Google API'
-                  : 'Gagal Terhubung ke Google',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: titleTextColor,
-              ),
-            ),
-          ),
-        ],
+      title: Text(
+        statusCode == 10
+            ? 'Konfigurasi Google API'
+            : 'Gagal Terhubung ke Google',
+        textAlign: TextAlign.center,
+        style: GoogleFonts.lato(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: titleTextColor,
+        ),
       ),
       content: SingleChildScrollView(
         child: Column(

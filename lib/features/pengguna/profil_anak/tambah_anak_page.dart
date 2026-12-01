@@ -1029,70 +1029,13 @@ class _TambahAnakPageState extends State<TambahAnakPage> {
 
   /// Dialog konfirmasi saat data anak dengan No KK yang sama ditemukan di database
   Future<bool?> _showDuplicateChildDialog(ChildModel child) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          backgroundColor: isDark ? const Color(0xFF1A2228) : Colors.white,
-          title: Row(
-            children: [
-              const Icon(Icons.family_restroom, color: Color(0xFF3985E7), size: 28),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Data Anak Ditemukan',
-                  style: GoogleFonts.lato(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF0B1014),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          content: Text(
-            'Ananda "${child.name}" dalam Nomor Kartu Keluarga ini sudah didaftarkan sebelumnya di PediaGrow.\n\nApakah Anda ingin menghubungkan akun Anda sebagai orang tua pendamping anak ini?',
-            style: GoogleFonts.lato(
-              fontSize: 14,
-              height: 1.4,
-              color: isDark ? const Color(0xFFE9EDEF) : const Color(0xFF2C363D),
-            ),
-          ),
-          actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(
-                'Batal',
-                style: GoogleFonts.lato(
-                  color: isDark ? const Color(0xFF8696A0) : const Color(0xFF667781),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF3985E7),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: Text(
-                'Ya, Hubungkan',
-                style: GoogleFonts.lato(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+    return PediaConfirmDialog.show(
+      context,
+      title: 'Hubungkan Profil Anak?',
+      message: 'Ananda "${child.name}" sudah terdaftar dalam nomor KK ini. Hubungkan akun Anda sebagai orang tua pendamping?',
+      cancelText: 'Batal',
+      confirmText: 'Hubungkan',
+      confirmColor: const Color(0xFF3985E7),
     );
   }
 

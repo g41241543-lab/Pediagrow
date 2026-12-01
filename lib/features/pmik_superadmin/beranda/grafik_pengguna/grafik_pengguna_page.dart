@@ -33,7 +33,7 @@ import '../../../../shared/widgets/pedia_bottom_nav_bar.dart';
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 // WARNA & TOKEN DESAIN
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-const Color _kBluePrimary = Color(0xFF2B7AE8);
+const Color _kBluePrimary = Color(0xFF3985E7);
 const Color _kTealPrimary = Color(0xFF3CC3A6);
 
 // Warna elemen & teks
@@ -44,7 +44,7 @@ const Color _kTextMuted = Color(0xFF667781);
 const Color _kTextSubtitle = Color(0xFF2C363D);
 
 // Warna jenis kelamin anak
-const Color _kBoyBlue = Color(0xFF2B7AE8);
+const Color _kBoyBlue = Color(0xFF3985E7);
 const Color _kBoyAvatarBg = Color(0xFFD6E8FE);
 const Color _kGirlPink = Color(0xFFF87171);
 const Color _kGirlAvatarBg = Color(0xFFFFDFD9);

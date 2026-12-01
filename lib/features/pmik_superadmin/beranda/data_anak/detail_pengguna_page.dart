@@ -23,7 +23,7 @@ class DetailPenggunaPage extends StatefulWidget {
 }
 
 class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
-  static const Color _colorPrimaryBlue = Color(0xFF2B7AE8);
+  static const Color _colorPrimaryBlue = Color(0xFF3985E7);
   static const Color _colorLabelGrey = Color(0xFF667781);
   static const Color _colorTextBlack = Color(0xFF1A2228);
 
@@ -271,7 +271,7 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5E9),
+                    color: const Color(0xFFECFDF5),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
@@ -279,7 +279,7 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
                     children: [
                       const Icon(
                         Icons.check_circle_rounded,
-                        color: Color(0xFF2E7D32),
+                        color: Color(0xFF16A34A),
                         size: 13,
                       ),
                       const SizedBox(width: 4),
@@ -288,7 +288,7 @@ class _DetailPenggunaPageState extends State<DetailPenggunaPage> {
                         style: GoogleFonts.lato(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF2E7D32),
+                          color: const Color(0xFF16A34A),
                         ),
                       ),
                     ],

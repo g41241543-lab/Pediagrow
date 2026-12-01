@@ -86,7 +86,7 @@ class FasyankesDetailBottomSheet extends StatelessWidget {
     final bgSurface = isDark ? const Color(0xFF141C22) : Colors.white;
     final textTitle = isDark ? const Color(0xFFE9EDEF) : const Color(0xFF111827);
     final textSubtitle = isDark ? const Color(0xFF8696A0) : const Color(0xFF6B7280);
-    const colorPrimary = Color(0xFF2B7AE8);
+    const colorPrimary = Color(0xFF3985E7);
     const colorStar = Color(0xFFFBBF24);
 
     final mediaQuery = MediaQuery.of(context);
@@ -628,7 +628,7 @@ class FasyankesDetailBottomSheet extends StatelessWidget {
           Icon(
             icon,
             size: 20,
-            color: const Color(0xFF2B7AE8),
+            color: const Color(0xFF3985E7),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -671,7 +671,7 @@ class FasyankesDetailBottomSheet extends StatelessWidget {
                   style: GoogleFonts.lato(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF2B7AE8),
+                    color: const Color(0xFF3985E7),
                   ),
                 ),
               ),
@@ -721,7 +721,7 @@ class FasyankesDetailBottomSheet extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 16,
-                    backgroundColor: const Color(0xFF2B7AE8),
+                    backgroundColor: const Color(0xFF3985E7),
                     child: Text(
                       review.authorName.isNotEmpty ? review.authorName[0].toUpperCase() : 'U',
                       style: GoogleFonts.lato(
@@ -826,7 +826,7 @@ class _OperatingHoursDropdownState extends State<_OperatingHoursDropdown> {
     final borderColor = widget.isDark ? const Color(0xFF2C363D) : const Color(0xFFE5E7EB);
     final textTitle = widget.isDark ? const Color(0xFFE9EDEF) : const Color(0xFF111827);
     final textSubtitle = widget.isDark ? const Color(0xFF8696A0) : const Color(0xFF6B7280);
-    const colorPrimary = Color(0xFF2B7AE8);
+    const colorPrimary = Color(0xFF3985E7);
     final statusColor = isOpen ? const Color(0xFF059669) : const Color(0xFFDC2626);
 
     return Container(

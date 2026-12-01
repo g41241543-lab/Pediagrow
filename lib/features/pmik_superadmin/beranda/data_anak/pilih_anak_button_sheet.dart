@@ -318,7 +318,7 @@ class _SheetContent extends StatelessWidget {
   static const Color _black = Color(0xFF000000);
   static const Color _divider = Color(0xFFC5C5C5);
   static const Color _subtitleColor = Color(0xFF667781);
-  static const Color _blue = Color(0xFF2B7AE8);
+  static const Color _blue = Color(0xFF3985E7);
 
   @override
   Widget build(BuildContext context) {

@@ -660,7 +660,7 @@ class _AdminRiwayatConsultationCardState
     final item = widget.item;
     final isDark = widget.isDark;
     final ageText = item.calculatedAge;
-    const primaryBlue = Color(0xFF2B7AE8);
+    const primaryBlue = Color(0xFF3985E7);
 
     // Latar belakang card: berubah menjadi biru muda lembut saat disentuh/di-hover
     final cardBgColor = _isActive
