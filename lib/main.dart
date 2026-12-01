@@ -14,6 +14,9 @@ import 'core/services/theme_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Pastikan seluruh font dimuat dari aset lokal (assets/google_fonts/) tanpa mengunduh dari internet.
+  GoogleFonts.config.allowRuntimeFetching = false;
+
   // ── Fase 1: Inisialisasi WAJIB sebelum UI muncul ──────────────────────────
   // Firebase harus selesai terlebih dahulu (prasyarat semua service lainnya).
   await Firebase.initializeApp();

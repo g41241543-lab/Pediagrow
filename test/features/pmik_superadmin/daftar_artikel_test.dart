@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pediagrow/models/artikel_model.dart';
-import 'package:pediagrow/pmik_superadmin/kelola_artikel/daftar_artikel_page.dart';
-import 'package:pediagrow/pmik_superadmin/kelola_artikel/form_artikel_page.dart';
+import 'package:pediagrow/features/pmik_superadmin/beranda/kelola_artikel/daftar_artikel_page.dart';
+import 'package:pediagrow/features/pmik_superadmin/beranda/kelola_artikel/form_artikel_page.dart';
 import 'package:pediagrow/shared/widgets/illustration_forest_footer.dart';
 import 'package:pediagrow/shared/widgets/pedia_bottom_nav_bar.dart';
 

@@ -10,7 +10,7 @@ import 'package:pediagrow/features/pmik_superadmin/profil/hak_akses/tambah_dokte
 import 'package:pediagrow/models/doctor_model.dart';
 import 'package:pediagrow/models/doctor_permissions.dart';
 import 'package:pediagrow/models/staff_account_model.dart';
-import 'package:pediagrow/pmik_superadmin/kelola_artikel/daftar_artikel_page.dart';
+import 'package:pediagrow/features/pmik_superadmin/beranda/kelola_artikel/daftar_artikel_page.dart';
 import 'package:pediagrow/shared/widgets/pedia_bottom_nav_bar.dart';
 
 void main() {
