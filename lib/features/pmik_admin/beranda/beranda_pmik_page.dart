@@ -196,12 +196,13 @@ class _BerandaPmikPageState extends State<BerandaPmikPage> {
                             valueListenable:
                                 StaffAuthService().currentStaffNotifier,
                             builder: (context, staff, _) {
-                              final rawName = staff?.name.trim() ?? '';
-                              final name = rawName.isNotEmpty
-                                  ? rawName
-                                  : 'Admin PMIK';
+                              final greeting =
+                                  (staff == null ||
+                                          staff.role == StaffRole.admin)
+                                      ? 'Hai, PMIK'
+                                      : 'Hai, ${staff.name.trim()}';
                               return Text(
-                                'Hai, $name',
+                                greeting,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.lato(

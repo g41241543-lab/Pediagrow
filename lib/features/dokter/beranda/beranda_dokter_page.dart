@@ -216,19 +216,11 @@ class _BerandaDokterPageState extends State<BerandaDokterPage> {
                             valueListenable:
                                 StaffAuthService().currentStaffNotifier,
                             builder: (context, staff, _) {
-                              String greeting = 'Hai, dokter';
-                              if (staff != null) {
-                                final name = staff.name.trim();
-                                if (name.isNotEmpty &&
-                                    name.toLowerCase() != 'dokter' &&
-                                    name.toLowerCase() != 'superadmin') {
-                                  final isDr =
-                                      name.toLowerCase().startsWith('dr.') ||
-                                      name.toLowerCase().startsWith('dr ');
-                                  greeting =
-                                      'Hai, ${isDr ? name : 'dr. $name'}';
-                                }
-                              }
+                              final greeting =
+                                  (staff == null ||
+                                          staff.role == StaffRole.dokter)
+                                      ? 'Hai, Dokter'
+                                      : 'Hai, ${staff.name.trim()}';
                               return Text(
                                 greeting,
                                 maxLines: 1,
