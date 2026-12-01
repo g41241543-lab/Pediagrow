@@ -683,9 +683,7 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
         _confirmCancelPayment(context);
       },
       child: Scaffold(
-        backgroundColor: isDark
-            ? const Color(0xFF0B1014)
-            : const Color(0xFFF8FAFC),
+        backgroundColor: isDark ? const Color(0xFF0B1014) : Colors.white,
         appBar: AppBar(
           backgroundColor: isDark ? const Color(0xFF1A2228) : Colors.white,
           elevation: 0,
@@ -704,13 +702,6 @@ class _PembayaranKonsultasiPageState extends State<PembayaranKonsultasiPage> {
               fontSize: 17,
               fontWeight: FontWeight.bold,
               color: isDark ? Colors.white : _colorTextBlack,
-            ),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Container(
-              color: isDark ? const Color(0xFF2C363D) : _colorBorder,
-              height: 1,
             ),
           ),
         ),

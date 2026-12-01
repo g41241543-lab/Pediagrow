@@ -1,4 +1,4 @@
-import '../../features/dokter/dokter_shell.dart';
+import '../../../dokter/dokter_shell.dart';
 
 import 'package:flutter/material.dart';
 
@@ -6,28 +6,28 @@ import 'package:google_fonts/google_fonts.dart';
 
 
 
-import '../../../core/services/artikel_service.dart';
-import '../../../core/services/local_push_service.dart';
-import '../../../core/services/staff_auth_service.dart';
-import '../../../core/services/storage_service.dart';
+import '../../../../core/services/artikel_service.dart';
+import '../../../../core/services/local_push_service.dart';
+import '../../../../core/services/staff_auth_service.dart';
+import '../../../../core/services/storage_service.dart';
 
-import '../../../models/artikel_model.dart';
+import '../../../../models/artikel_model.dart';
 
-import '../../../shared/widgets/illustration_forest_footer.dart';
+import '../../../../shared/widgets/illustration_forest_footer.dart';
 
-import '../../../shared/widgets/pedia_banner.dart';
+import '../../../../shared/widgets/pedia_banner.dart';
 
-import '../../../shared/widgets/pedia_bottom_nav_bar.dart';
-import '../../../shared/widgets/pedia_confirm_dialog.dart';
+import '../../../../shared/widgets/pedia_bottom_nav_bar.dart';
+import '../../../../shared/widgets/pedia_confirm_dialog.dart';
 
 
-import '../../features/pengguna/detail/detail_artikel_page.dart';
+import '../../../pengguna/detail/detail_artikel_page.dart';
 
-import '../../features/pmik_admin/beranda/beranda_pmik_page.dart';
+import '../../../pmik_admin/beranda/beranda_pmik_page.dart';
 
-import '../../features/pmik_superadmin/beranda/beranda_superadmin_page.dart';
+import '../beranda_superadmin_page.dart';
 
-import '../../../models/staff_account_model.dart';
+import '../../../../models/staff_account_model.dart';
 
 import 'form_artikel_page.dart';
 
